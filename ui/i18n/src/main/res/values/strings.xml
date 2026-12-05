@@ -881,6 +881,7 @@
     <string name="rating_volunteers_label">AntennaPod is developed by volunteers in their free time. Share your appreciation of their work by leaving a nice rating.</string>
     <string name="rating_rate">Rate AntennaPod</string>
     <string name="rating_later">Later</string>
+    <string name="plus_rating_unofficial_label">AntennaPod+ is a personal, unofficial version of AntennaPod, built on the work of AntennaPod\'s volunteers. Please don\'t rate it on the Play Store or report its problems to the AntennaPod team.</string>
 
     <!-- Online feed view -->
     <string name="subscribe_label">Subscribe</string>

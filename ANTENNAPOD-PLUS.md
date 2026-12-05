@@ -12,6 +12,7 @@ AntennaPod+ is a modified version of [AntennaPod](https://github.com/AntennaPod/
 - **Version suffix:** the version name ends in `-plusN`, where N is the build number.
 - **Build workflow:** `.github/workflows/antennapod-plus-build.yml` builds a signed APK on every push to `playlists` and attaches it to a GitHub release.
 - **Notice in Settings:** the notice for unofficial versions now names AntennaPod+, its author, its license and its source code. The "Project" section of Settings stays hidden, because its links go to the AntennaPod team.
+- **Listening-stats pop-up:** AntennaPod's occasional "rate the app" pop-up keeps its header with the hours listened and its Later and "Don't show again" buttons. Its Play Store rating and "ways to contribute" buttons and texts are hidden (`android:visibility="gone"` in `rating_dialog.xml`), and a line says AntennaPod+ is unofficial and shouldn't be rated or reported to the AntennaPod team (string `plus_rating_unofficial_label`).
 - **Landing page:** `.github/README.md` is the fork's GitHub landing page; AntennaPod's own `README.md` is unchanged.
 - **Playlists:** saved playlists beside the single queue.
   - Storage: new database tables (`Playlists`, `PlaylistItems`, `PlaylistFeeds`, and `DelayedDeletions` from build 8), created when the database opens if they're missing. AntennaPod's own tables and database version number are unchanged, so AntennaPod can still import an AntennaPod+ database export (it ignores the extra tables). When episodes or shows are deleted, their playlist entries are deleted too.
