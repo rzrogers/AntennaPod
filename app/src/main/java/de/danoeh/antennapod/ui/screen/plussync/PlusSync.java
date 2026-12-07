@@ -25,9 +25,15 @@ import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.FeedItemFilter;
 import de.danoeh.antennapod.model.feed.FeedMedia;
+import de.danoeh.antennapod.model.feed.FeedPreferences;
+import de.danoeh.antennapod.model.feed.Playlist;
+import de.danoeh.antennapod.model.feed.PlaylistSpeedTier;
 import de.danoeh.antennapod.model.feed.SortOrder;
 import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.database.DBWriter;
+import de.danoeh.antennapod.storage.database.FeedDatabaseWriter;
+import de.danoeh.antennapod.storage.database.PlaylistDB;
+import de.danoeh.antennapod.net.download.serviceinterface.FeedUpdateManager;
 import de.danoeh.antennapod.storage.preferences.PlusSyncSettings;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
 
@@ -36,6 +42,7 @@ final class PlusSync {
     private static final String BASELINE_FILE = "antennapod-plus-sync-baseline.json";
     private static final String PENDING_FILE = "antennapod-plus-sync-pending.json";
     private static final long PENDING_MAX_AGE = 30L * 24 * 60 * 60 * 1000;
+    private static final long LIST_WAIT = 24L * 60 * 60 * 1000;
 
     private PlusSync() {
     }
@@ -116,8 +123,9 @@ final class PlusSync {
             changes.put(change);
         }
 
+        boolean fullFetch = PlusSyncSettings.getFetchVersion(context) < 1;
         JSONObject body = new JSONObject();
-        body.put("since", PlusSyncSettings.getCursor(context));
+        body.put("since", fullFetch ? 0 : PlusSyncSettings.getCursor(context));
         body.put("changes", changes);
         JSONObject result = PlusServer.post(PlusSyncSettings.getServer(context),
                 PlusSyncSettings.getToken(context), "/api/sync", body);
@@ -126,19 +134,23 @@ final class PlusSync {
         if (pending == null) {
             pending = new HashMap<>();
         }
+        for (int i = 0; i < changes.length(); i++) {
+            pending.remove(keyOf(changes.getJSONObject(i)));
+        }
         JSONArray incoming = result.optJSONArray("changes");
         for (int i = 0; incoming != null && i < incoming.length(); i++) {
             JSONObject change = incoming.getJSONObject(i);
-            String kind = change.optString("kind");
-            if ("episode".equals(kind)) {
-                change.put("receivedAt", now);
-                pending.put(PlusSnapshot.episodeKey(change.optString("feedUrl"), change.optString("guid")),
-                        change.toString());
-            } else if ("settings".equals(kind)) {
+            if ("settings".equals(change.optString("kind"))) {
                 applySetting(change);
+            } else {
+                String key = keyOf(change);
+                if (key != null) {
+                    change.put("receivedAt", now);
+                    pending.put(key, change.toString());
+                }
             }
         }
-        Set<String> touched = applyEpisodes(pending, now);
+        Set<String> touched = applyPending(context, pending, now);
 
         Map<String, String> newBaseline = toStrings(state);
         if (!touched.isEmpty() || incoming != null && incoming.length() > 0) {
@@ -160,34 +172,223 @@ final class PlusSync {
         writeMap(context, BASELINE_FILE, newBaseline);
         writeMap(context, PENDING_FILE, pending);
         PlusSyncSettings.setSynced(context, result.getLong("cursor"));
+        if (fullFetch) {
+            PlusSyncSettings.setFetchVersion(context, 1);
+        }
     }
 
-    private static Set<String> applyEpisodes(Map<String, String> pending, long now) throws Exception {
+    private static String keyOf(JSONObject change) {
+        switch (change.optString("kind")) {
+            case "episode":
+                return PlusSnapshot.episodeKey(change.optString("feedUrl"), change.optString("guid"));
+            case "playlist":
+                return "playlist" + PlusSnapshot.SEP + change.optString("uuid");
+            case "feed":
+                return "feed" + PlusSnapshot.SEP + change.optString("url");
+            case "queue":
+                return "queue";
+            default:
+                return null;
+        }
+    }
+
+    private static Set<String> applyPending(Context context, Map<String, String> pending, long now)
+            throws Exception {
         Set<String> touched = new HashSet<>();
         if (pending.isEmpty()) {
             return touched;
         }
-        Map<String, Feed> feedsByUrl = new HashMap<>();
-        for (Feed feed : DBReader.getFeedList()) {
-            feedsByUrl.put(feed.getDownloadUrl(), feed);
-        }
-        Map<Long, List<FeedItem>> itemsByFeed = new HashMap<>();
-        Iterator<Map.Entry<String, String>> iterator = pending.entrySet().iterator();
-        while (iterator.hasNext()) {
-            Map.Entry<String, String> entry = iterator.next();
-            JSONObject change = new JSONObject(entry.getValue());
-            FeedItem item = findItem(change, feedsByUrl, itemsByFeed);
-            if (item == null) {
-                if (now - change.optLong("receivedAt", now) > PENDING_MAX_AGE) {
+        Lookup lookup = new Lookup(context);
+        boolean subscribed = false;
+        for (String kind : new String[]{"playlist", "feed", "episode", "queue"}) {
+            Iterator<Map.Entry<String, String>> iterator = pending.entrySet().iterator();
+            while (iterator.hasNext()) {
+                Map.Entry<String, String> entry = iterator.next();
+                JSONObject change = new JSONObject(entry.getValue());
+                if (!kind.equals(change.optString("kind"))) {
+                    continue;
+                }
+                long age = now - change.optLong("receivedAt", now);
+                boolean applied;
+                switch (kind) {
+                    case "playlist":
+                        applied = applyPlaylist(context, lookup, change, age > LIST_WAIT);
+                        break;
+                    case "feed":
+                        if (!change.optBoolean("deleted") && lookup.feedsByUrl.get(change.optString("url")) == null) {
+                            subscribed = true;
+                        }
+                        applied = applyFeed(context, lookup, change);
+                        break;
+                    case "episode":
+                        FeedItem item = lookup.findItem(change);
+                        applied = item != null;
+                        if (applied) {
+                            applyEpisode(item, change);
+                        }
+                        break;
+                    default:
+                        applied = applyQueue(lookup, change, age > LIST_WAIT);
+                        break;
+                }
+                if (applied) {
+                    touched.add(entry.getKey());
+                    iterator.remove();
+                } else if (age > PENDING_MAX_AGE) {
                     iterator.remove();
                 }
-                continue;
             }
-            applyEpisode(item, change);
-            touched.add(entry.getKey());
-            iterator.remove();
+        }
+        if (subscribed) {
+            FeedUpdateManager.getInstance().runOnce(context);
         }
         return touched;
+    }
+
+    private static List<Long> resolve(Lookup lookup, JSONArray refs, boolean allowMissing) {
+        List<Long> ids = new ArrayList<>();
+        for (int i = 0; refs != null && i < refs.length(); i++) {
+            FeedItem item = lookup.findItem(refs.optJSONObject(i));
+            if (item != null) {
+                ids.add(item.getId());
+            } else if (!allowMissing) {
+                return null;
+            }
+        }
+        return ids;
+    }
+
+    private static boolean applyPlaylist(Context context, Lookup lookup, JSONObject change, boolean allowMissing)
+            throws Exception {
+        String uuid = change.getString("uuid");
+        Long playlistId = lookup.playlistIds.get(uuid);
+        if (change.optBoolean("deleted")) {
+            if (playlistId != null) {
+                PlaylistDB.deletePlaylist(playlistId).get();
+                lookup.playlistIds.remove(uuid);
+            }
+            return true;
+        }
+        List<Long> itemIds = null;
+        if (change.has("items")) {
+            itemIds = resolve(lookup, change.optJSONArray("items"), allowMissing);
+            if (itemIds == null) {
+                return false;
+            }
+        }
+        List<PlaylistSpeedTier> tiers = null;
+        JSONArray speeds = change.optJSONArray("speedTiers");
+        if (speeds != null) {
+            tiers = new ArrayList<>();
+            for (int i = 0; i < speeds.length(); i++) {
+                JSONObject speed = speeds.getJSONObject(i);
+                tiers.add(new PlaylistSpeedTier(speed.optInt("hours", -1), (float) speed.optDouble("speed", 0)));
+            }
+        }
+        int addLocation = -1;
+        String addPosition = change.optString("addPosition", "");
+        if ("back".equals(addPosition)) {
+            addLocation = PlaylistDB.ADD_LOCATION_BACK;
+        } else if ("front".equals(addPosition)) {
+            addLocation = PlaylistDB.ADD_LOCATION_FRONT;
+        } else if ("random".equals(addPosition)) {
+            addLocation = PlaylistDB.ADD_LOCATION_RANDOM;
+        }
+        String name = change.has("name") ? change.optString("name") : null;
+        long id = PlaylistDB.syncPlaylist(playlistId != null ? playlistId : 0,
+                playlistId == null && name == null ? "Playlist" : name, addLocation, tiers, itemIds);
+        if (playlistId == null) {
+            PlusSyncSettings.setPlaylistUuid(context, id, uuid);
+            lookup.playlistIds.put(uuid, id);
+        }
+        return true;
+    }
+
+    private static boolean applyQueue(Lookup lookup, JSONObject change, boolean allowMissing) throws Exception {
+        List<Long> itemIds = resolve(lookup, change.optJSONArray("items"), allowMissing);
+        if (itemIds == null) {
+            return false;
+        }
+        String loaded = change.isNull("loadedPlaylist") ? null : change.optString("loadedPlaylist", null);
+        Long playlistId = loaded != null ? lookup.playlistIds.get(loaded) : null;
+        PlaylistDB.syncQueue(playlistId != null ? playlistId : 0, itemIds).get();
+        return true;
+    }
+
+    private static boolean applyFeed(Context context, Lookup lookup, JSONObject change) throws Exception {
+        String url = change.getString("url");
+        Feed feed = lookup.feedsByUrl.get(url);
+        if (change.optBoolean("deleted")) {
+            if (feed != null) {
+                DBWriter.deleteFeed(context, feed.getId()).get();
+                lookup.feedsByUrl.remove(url);
+            }
+            return true;
+        }
+        if (feed == null) {
+            String title = change.isNull("title") ? "" : change.optString("title", "");
+            Feed newFeed = new Feed(url, null, title.isEmpty() ? url : title);
+            newFeed.setItems(Collections.emptyList());
+            feed = FeedDatabaseWriter.updateFeed(context, newFeed, false);
+            if (feed == null) {
+                return false;
+            }
+            lookup.feedsByUrl.put(url, feed);
+        }
+        FeedPreferences prefs = feed.getPreferences();
+        if (prefs != null) {
+            boolean changed = false;
+            String action = change.optString("newEpisodeAction", "");
+            FeedPreferences.NewEpisodesAction target = null;
+            if ("inbox".equals(action)) {
+                target = FeedPreferences.NewEpisodesAction.ADD_TO_INBOX;
+            } else if ("queue".equals(action)) {
+                target = FeedPreferences.NewEpisodesAction.ADD_TO_QUEUE;
+            } else if ("nothing".equals(action)) {
+                target = FeedPreferences.NewEpisodesAction.NOTHING;
+            }
+            FeedPreferences.NewEpisodesAction current = prefs.getNewEpisodesAction();
+            if (current == FeedPreferences.NewEpisodesAction.GLOBAL) {
+                current = UserPreferences.getNewEpisodesAction();
+            }
+            if (target != null && target != current) {
+                prefs.setNewEpisodesAction(target);
+                changed = true;
+            }
+            if (change.has("speed")) {
+                float speed = change.isNull("speed") ? FeedPreferences.SPEED_USE_GLOBAL
+                        : (float) change.optDouble("speed", FeedPreferences.SPEED_USE_GLOBAL);
+                if (Math.abs(speed - prefs.getFeedPlaybackSpeed()) > 0.001) {
+                    prefs.setFeedPlaybackSpeed(speed);
+                    changed = true;
+                }
+            }
+            if (change.has("skipIntro") && change.optInt("skipIntro") != prefs.getFeedSkipIntro()) {
+                prefs.setFeedSkipIntro(change.optInt("skipIntro"));
+                changed = true;
+            }
+            if (change.has("skipEnding") && change.optInt("skipEnding") != prefs.getFeedSkipEnding()) {
+                prefs.setFeedSkipEnding(change.optInt("skipEnding"));
+                changed = true;
+            }
+            if (changed) {
+                DBWriter.setFeedPreferences(prefs).get();
+            }
+        }
+        JSONArray autoPlaylists = change.optJSONArray("autoPlaylists");
+        if (autoPlaylists != null) {
+            Set<Long> ids = new HashSet<>();
+            for (int i = 0; i < autoPlaylists.length(); i++) {
+                Long id = lookup.playlistIds.get(autoPlaylists.optString(i));
+                if (id != null) {
+                    ids.add(id);
+                }
+            }
+            if (!ids.equals(PlaylistDB.getFeedPlaylistIds(feed.getId()))) {
+                PlaylistDB.setFeedPlaylists(feed.getId(), ids).get();
+            }
+        }
+        return true;
     }
 
     private static void applyEpisode(FeedItem item, JSONObject change) throws Exception {
@@ -226,37 +427,54 @@ final class PlusSync {
         }
     }
 
-    private static FeedItem findItem(JSONObject change, Map<String, Feed> feedsByUrl,
-                                     Map<Long, List<FeedItem>> itemsByFeed) {
-        Feed feed = feedsByUrl.get(change.optString("feedUrl"));
-        if (feed == null) {
-            return null;
-        }
-        List<FeedItem> items = itemsByFeed.get(feed.getId());
-        if (items == null) {
-            items = DBReader.getFeedItemList(feed, FeedItemFilter.unfiltered(),
-                    SortOrder.DATE_NEW_OLD, 0, Integer.MAX_VALUE);
-            itemsByFeed.put(feed.getId(), items);
-        }
-        String guid = change.optString("guid");
-        String mediaUrl = change.isNull("mediaUrl") ? "" : change.optString("mediaUrl");
-        for (FeedItem item : items) {
-            String identifier = item.getItemIdentifier();
-            if (identifier == null || identifier.isEmpty()) {
-                identifier = item.getMedia() != null ? item.getMedia().getDownloadUrl() : item.getTitle();
+    private static class Lookup {
+        final Map<String, Feed> feedsByUrl = new HashMap<>();
+        final Map<Long, List<FeedItem>> itemsByFeed = new HashMap<>();
+        final Map<String, Long> playlistIds = new HashMap<>();
+
+        Lookup(Context context) {
+            for (Feed feed : DBReader.getFeedList()) {
+                feedsByUrl.put(feed.getDownloadUrl(), feed);
             }
-            if (guid.equals(identifier)) {
-                return item;
+            for (Playlist playlist : PlaylistDB.getPlaylists()) {
+                playlistIds.put(PlusSyncSettings.getPlaylistUuid(context, playlist.getId()), playlist.getId());
             }
         }
-        if (!mediaUrl.isEmpty()) {
+
+        FeedItem findItem(JSONObject change) {
+            if (change == null) {
+                return null;
+            }
+            Feed feed = feedsByUrl.get(change.optString("feedUrl"));
+            if (feed == null) {
+                return null;
+            }
+            List<FeedItem> items = itemsByFeed.get(feed.getId());
+            if (items == null) {
+                items = DBReader.getFeedItemList(feed, FeedItemFilter.unfiltered(),
+                        SortOrder.DATE_NEW_OLD, 0, Integer.MAX_VALUE);
+                itemsByFeed.put(feed.getId(), items);
+            }
+            String guid = change.optString("guid");
+            String mediaUrl = change.isNull("mediaUrl") ? "" : change.optString("mediaUrl");
             for (FeedItem item : items) {
-                if (item.getMedia() != null && mediaUrl.equals(item.getMedia().getDownloadUrl())) {
+                String identifier = item.getItemIdentifier();
+                if (identifier == null || identifier.isEmpty()) {
+                    identifier = item.getMedia() != null ? item.getMedia().getDownloadUrl() : item.getTitle();
+                }
+                if (guid.equals(identifier)) {
                     return item;
                 }
             }
+            if (!mediaUrl.isEmpty()) {
+                for (FeedItem item : items) {
+                    if (item.getMedia() != null && mediaUrl.equals(item.getMedia().getDownloadUrl())) {
+                        return item;
+                    }
+                }
+            }
+            return null;
         }
-        return null;
     }
 
     private static void applySetting(JSONObject change) {

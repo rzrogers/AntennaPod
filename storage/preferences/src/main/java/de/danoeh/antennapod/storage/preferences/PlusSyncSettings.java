@@ -13,6 +13,7 @@ public final class PlusSyncSettings {
     private static final String CURSOR = "cursor";
     private static final String LAST_SYNC = "last_sync";
     private static final String PLAYLIST_UUID_PREFIX = "playlist_uuid_";
+    private static final String FETCH_VERSION = "fetch_version";
 
     private PlusSyncSettings() {
     }
@@ -52,6 +53,7 @@ public final class PlusSyncSettings {
                 .putString(DEVICE_ID, deviceId)
                 .putLong(CURSOR, -1)
                 .putLong(LAST_SYNC, 0)
+                .putInt(FETCH_VERSION, 1)
                 .commit();
     }
 
@@ -80,5 +82,17 @@ public final class PlusSyncSettings {
             prefs(context).edit().putString(key, uuid).commit();
         }
         return uuid;
+    }
+
+    public static void setPlaylistUuid(Context context, long playlistId, String uuid) {
+        prefs(context).edit().putString(PLAYLIST_UUID_PREFIX + playlistId, uuid).commit();
+    }
+
+    public static int getFetchVersion(Context context) {
+        return prefs(context).getInt(FETCH_VERSION, 0);
+    }
+
+    public static void setFetchVersion(Context context, int version) {
+        prefs(context).edit().putInt(FETCH_VERSION, version).commit();
     }
 }

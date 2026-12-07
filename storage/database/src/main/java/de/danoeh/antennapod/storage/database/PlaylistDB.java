@@ -723,6 +723,76 @@ public final class PlaylistDB {
         });
     }
 
+    public static long syncPlaylist(long playlistId, String title, int addLocation,
+                                    List<PlaylistSpeedTier> speedTiers, List<Long> itemIds) throws Exception {
+        long[] result = new long[1];
+        runOnDbThread(() -> {
+            SQLiteDatabase db = db();
+            ContentValues values = new ContentValues();
+            if (title != null) {
+                values.put(KEY_TITLE, title);
+            }
+            if (addLocation >= 0) {
+                values.put(KEY_PLAYLIST_ADD_LOCATION, addLocation);
+            }
+            long id = playlistId;
+            if (id == 0) {
+                values.put(KEY_LOADED, 0);
+                id = db.insert(TABLE_NAME_PLAYLISTS, null, values);
+            } else if (values.size() > 0) {
+                db.update(TABLE_NAME_PLAYLISTS, values, KEY_ID + "=?", new String[]{String.valueOf(id)});
+            }
+            if (speedTiers != null) {
+                writeSpeedTiers(db, id, speedTiers);
+            }
+            if (itemIds != null) {
+                Set<Long> withMedia = getIdsWithMedia(db, itemIds);
+                List<Long> ids = new ArrayList<>();
+                for (long itemId : itemIds) {
+                    if (withMedia.contains(itemId) && !ids.contains(itemId)) {
+                        ids.add(itemId);
+                    }
+                }
+                if (isLoaded(id)) {
+                    replaceQueue(DBReader.getQueue(), itemsWithMedia(ids));
+                } else {
+                    writeItems(db, id, ids);
+                }
+            }
+            result[0] = id;
+            EventBus.getDefault().post(new PlaylistEvent(id));
+        }).get();
+        return result[0];
+    }
+
+    public static Future<?> syncQueue(long loadedPlaylistId, List<Long> itemIds) {
+        return runOnDbThread(() -> {
+            SQLiteDatabase db = db();
+            List<FeedItem> oldQueue = DBReader.getQueue();
+            long previous = PlaylistTables.setLoaded(db, loadedPlaylistId);
+            replaceQueue(oldQueue, itemsWithMedia(itemIds));
+            if (previous != loadedPlaylistId) {
+                PlaylistTables.postChanged(previous);
+                PlaylistTables.postChanged(loadedPlaylistId);
+            }
+        });
+    }
+
+    private static List<FeedItem> itemsWithMedia(List<Long> itemIds) {
+        List<FeedItem> items = new ArrayList<>();
+        Set<Long> seen = new HashSet<>();
+        for (long itemId : itemIds) {
+            if (!seen.add(itemId)) {
+                continue;
+            }
+            FeedItem item = DBReader.getFeedItem(itemId);
+            if (item != null && item.hasMedia()) {
+                items.add(item);
+            }
+        }
+        return items;
+    }
+
     public static Future<?> saveQueueAsPlaylist(String title) {
         return runOnDbThread(() -> {
             SQLiteDatabase db = db();
