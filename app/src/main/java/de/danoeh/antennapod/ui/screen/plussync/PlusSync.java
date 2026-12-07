@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -206,6 +207,9 @@ final class PlusSync {
                 long lastPlayedAt = change.optLong("lastPlayedAt", 0);
                 if (lastPlayedAt > media.getLastPlayedTimeStatistics()) {
                     media.setLastPlayedTimeStatistics(lastPlayedAt);
+                }
+                if (media.getLastPlayedTimeHistory() == null) {
+                    media.setLastPlayedTimeHistory(new Date(Math.max(lastPlayedAt, 0)));
                 }
                 DBWriter.setFeedMediaPlaybackInformation(media).get();
             }
