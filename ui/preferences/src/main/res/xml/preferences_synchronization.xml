@@ -8,6 +8,11 @@
         android:summary="@string/synchronization_summary_unchoosen"/>
 
     <Preference
+        android:key="pref_antennapod_plus_server"
+        android:title="@string/plus_sync_title"
+        android:summary="@string/plus_sync_not_linked"/>
+
+    <Preference
         android:key="pref_gpodnet_setlogin_information"
         android:title="@string/pref_gpodnet_setlogin_information_title"
         android:summary="@string/pref_gpodnet_setlogin_information_sum"

@@ -143,6 +143,23 @@
         </activity>
 
         <activity
+            android:name=".ui.screen.plussync.PlusLinkActivity"
+            android:label="@string/plus_link_title"
+            android:launchMode="singleTop"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="de.danoeh.antennapod.intents.PLUS_LINK" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="antennapodplus" android:host="link" />
+            </intent-filter>
+        </activity>
+
+        <activity
             android:name=".activity.OpmlImportActivity"
             android:configChanges="keyboardHidden|orientation|screenSize"
             android:label="@string/opml_import_label"

@@ -2,6 +2,8 @@ package de.danoeh.antennapod.ui.preferences.screen.synchronization;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.Spanned;
 import android.text.format.DateUtils;
@@ -33,6 +35,7 @@ import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 
 import de.danoeh.antennapod.event.SyncServiceEvent;
+import de.danoeh.antennapod.storage.preferences.PlusSyncSettings;
 import de.danoeh.antennapod.storage.preferences.SynchronizationCredentials;
 import de.danoeh.antennapod.storage.preferences.SynchronizationSettings;
 
@@ -42,6 +45,7 @@ public class SynchronizationPreferencesFragment extends AnimatedPreferenceFragme
     private static final String PREFERENCE_SYNC = "pref_synchronization_sync";
     private static final String PREFERENCE_FORCE_FULL_SYNC = "pref_synchronization_force_full_sync";
     private static final String PREFERENCE_LOGOUT = "pref_synchronization_logout";
+    private static final String PREFERENCE_PLUS_SERVER = "pref_antennapod_plus_server";
 
     @Override
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
@@ -83,6 +87,11 @@ public class SynchronizationPreferencesFragment extends AnimatedPreferenceFragme
 
     private void setupScreen() {
         final Activity activity = getActivity();
+        findPreference(PREFERENCE_PLUS_SERVER).setOnPreferenceClickListener(preference -> {
+            startActivity(new Intent("de.danoeh.antennapod.intents.PLUS_LINK")
+                    .setPackage(getContext().getPackageName()));
+            return true;
+        });
         findPreference(PREFERENCE_GPODNET_SETLOGIN_INFORMATION)
                 .setOnPreferenceClickListener(preference -> {
                     AuthenticationDialog dialog = new AuthenticationDialog(activity,
@@ -116,6 +125,12 @@ public class SynchronizationPreferencesFragment extends AnimatedPreferenceFragme
     }
 
     private void updateScreen() {
+        if (PlusSyncSettings.isLinked(getContext())) {
+            String host = Uri.parse(PlusSyncSettings.getServer(getContext())).getHost();
+            findPreference(PREFERENCE_PLUS_SERVER).setSummary(getString(R.string.plus_linked_status, host));
+        } else {
+            findPreference(PREFERENCE_PLUS_SERVER).setSummary(R.string.plus_sync_not_linked);
+        }
         final boolean loggedIn = SynchronizationSettings.isProviderConnected();
         Preference preferenceHeader = findPreference(PREFERENCE_SYNCHRONIZATION_DESCRIPTION);
         if (loggedIn) {

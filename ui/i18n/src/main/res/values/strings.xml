@@ -1205,4 +1205,24 @@
     <string name="plus_wear_phone_not_connected" tools:ignore="UnusedResources">Phone not connected</string>
     <string name="plus_wear_on_watch" tools:ignore="UnusedResources">%1$s on watch</string>
     <string name="plus_wear_not_on_watch" tools:ignore="UnusedResources">Not on watch</string>
+    <string name="plus_sync_title">AntennaPod+ server</string>
+    <string name="plus_sync_not_linked">Not linked yet. Your own server: playlists, queue, history, positions and settings.</string>
+    <string name="plus_link_title">Link this phone</string>
+    <string name="plus_link_intro">On your computer, open the web player, then Settings and devices, then Link your phone. Point your phone\'s camera at the code it shows, and this screen fills in by itself. Or type it:</string>
+    <string name="plus_link_server_label">Server address</string>
+    <string name="plus_link_code_label">Linking code</string>
+    <string name="plus_link_first_sync_note">The first sync copies this phone up to the server. Your playlists, queue, history and positions replace what\'s on the server now. Nothing on the phone changes.</string>
+    <string name="plus_link_exported_check">I\'ve exported my database (Settings, Import/Export, Database export)</string>
+    <string name="plus_link_button">Link and copy this phone up</string>
+    <string name="plus_link_copy_up">Copy this phone up</string>
+    <string name="plus_link_missing_fields">Fill in the server address and the linking code.</string>
+    <string name="plus_link_working">Linking and copying this phone up. This can take a minute.</string>
+    <string name="plus_link_done">Done. This phone\'s library is now on the server.</string>
+    <string name="plus_link_failed">Couldn\'t finish: %1$s</string>
+    <string name="plus_linked_status">Linked to %1$s</string>
+    <string name="plus_last_synced">Last synced %1$s</string>
+    <string name="plus_not_copied_up">Linked, but this phone hasn\'t been copied up yet.</string>
+    <string name="plus_unlink">Unlink</string>
+    <string name="plus_unlink_note">Stops syncing. Nothing is deleted on either side.</string>
+    <string name="plus_unlinked">Unlinked.</string>
 </resources>
