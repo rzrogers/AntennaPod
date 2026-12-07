@@ -10,6 +10,7 @@ import org.greenrobot.eventbus.EventBusException;
 
 import de.danoeh.antennapod.ui.screen.playlists.PlaylistAutoDownloadTrigger;
 import de.danoeh.antennapod.ui.screen.playlists.PlaylistQueueSync;
+import de.danoeh.antennapod.ui.screen.plussync.PlusSyncWorker;
 
 /** Main application class. */
 public class PodcastApp extends Application {
@@ -35,6 +36,7 @@ public class PodcastApp extends Application {
         ClientConfigurator.initialize(this);
         PlaylistAutoDownloadTrigger.register(this);
         PlaylistQueueSync.register(this);
+        PlusSyncWorker.register(this);
         PreferenceUpgrader.checkUpgrades(this);
     }
 }

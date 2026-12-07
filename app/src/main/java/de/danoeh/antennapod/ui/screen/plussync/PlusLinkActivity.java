@@ -39,6 +39,7 @@ public class PlusLinkActivity extends ToolbarActivity {
         viewBinding.linkButton.setOnClickListener(v -> link());
         viewBinding.copyUpButton.setOnClickListener(v -> copyUp());
         viewBinding.unlinkButton.setOnClickListener(v -> unlink());
+        viewBinding.syncNowButton.setOnClickListener(v -> syncNow());
         fillFromIntent(getIntent());
         updateScreen();
     }
@@ -100,13 +101,16 @@ public class PlusLinkActivity extends ToolbarActivity {
         } else {
             viewBinding.lastSynced.setText(R.string.plus_not_copied_up);
         }
-        viewBinding.copyUpButton.setVisibility(PlusSyncSettings.getCursor(this) < 0 ? View.VISIBLE : View.GONE);
+        boolean copiedUp = PlusSyncSettings.getCursor(this) >= 0;
+        viewBinding.copyUpButton.setVisibility(copiedUp ? View.GONE : View.VISIBLE);
+        viewBinding.syncNowButton.setVisibility(copiedUp ? View.VISIBLE : View.GONE);
     }
 
     private void setWorking(boolean working, @Nullable String message) {
         viewBinding.progress.setVisibility(working ? View.VISIBLE : View.GONE);
         viewBinding.linkButton.setEnabled(!working && viewBinding.exportedCheckbox.isChecked());
         viewBinding.copyUpButton.setEnabled(!working);
+        viewBinding.syncNowButton.setEnabled(!working);
         viewBinding.unlinkButton.setEnabled(!working);
         viewBinding.statusText.setVisibility(message != null ? View.VISIBLE : View.GONE);
         viewBinding.statusText.setText(message);
@@ -146,12 +150,23 @@ public class PlusLinkActivity extends ToolbarActivity {
     }
 
     private long uploadSnapshot() throws Exception {
-        JSONObject snapshot = PlusSnapshot.build(getApplicationContext());
-        JSONObject result = PlusServer.post(PlusSyncSettings.getServer(this),
-                PlusSyncSettings.getToken(this), "/api/sync/snapshot", snapshot);
-        long cursor = result.getLong("cursor");
-        PlusSyncSettings.setSynced(getApplicationContext(), cursor);
-        return cursor;
+        PlusSync.firstSync(getApplicationContext());
+        PlusSyncWorker.enqueuePeriodic(getApplicationContext());
+        return PlusSyncSettings.getCursor(this);
+    }
+
+    private void syncNow() {
+        setWorking(true, getString(R.string.plus_syncing));
+        disposable = Observable.fromCallable(() -> {
+            PlusSync.sync(getApplicationContext());
+            return true;
+        })
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(ok -> {
+                    updateScreen();
+                    setWorking(false, getString(R.string.plus_sync_done));
+                }, this::failed);
     }
 
     private void done() {
@@ -170,6 +185,8 @@ public class PlusLinkActivity extends ToolbarActivity {
         String token = PlusSyncSettings.getToken(this);
         String deviceId = PlusSyncSettings.getDeviceId(this);
         PlusSyncSettings.unlink(this);
+        PlusSyncWorker.cancel(this);
+        PlusSync.clear(this);
         updateScreen();
         setWorking(false, getString(R.string.plus_unlinked));
         if (server == null || token == null || deviceId == null || deviceId.isEmpty()) {

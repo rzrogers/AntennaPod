@@ -28,17 +28,69 @@ final class PlusSnapshot {
     private PlusSnapshot() {
     }
 
+    static final String SEP = "\u0001";
+
     static JSONObject build(Context context) throws JSONException {
-        Set<String> feedUrls = new HashSet<>();
+        return toSnapshot(state(context));
+    }
+
+    static JSONObject toSnapshot(Map<String, JSONObject> state) throws JSONException {
         JSONArray feeds = new JSONArray();
+        JSONArray episodes = new JSONArray();
+        JSONArray playlists = new JSONArray();
+        JSONArray settings = new JSONArray();
+        JSONObject root = new JSONObject();
+        for (JSONObject value : state.values()) {
+            switch (value.getString("kind")) {
+                case "feed":
+                    feeds.put(value);
+                    break;
+                case "episode":
+                    episodes.put(value);
+                    break;
+                case "playlist":
+                    playlists.put(value);
+                    break;
+                case "queue":
+                    root.put("queue", value);
+                    break;
+                default:
+                    settings.put(value);
+                    break;
+            }
+        }
+        root.put("feeds", feeds);
+        root.put("episodes", episodes);
+        root.put("playlists", playlists);
+        root.put("settings", settings);
+        return root;
+    }
+
+    static String episodeKey(String feedUrl, String guid) {
+        return "episode" + SEP + feedUrl + SEP + guid;
+    }
+
+    static Set<String> subscribedFeedUrls() {
+        Set<String> feedUrls = new HashSet<>();
         for (Feed feed : DBReader.getFeedList()) {
             String url = feed.getDownloadUrl();
-            if (feed.getState() != Feed.STATE_SUBSCRIBED || feed.isLocalFeed() || url == null
-                    || !(url.startsWith("http://") || url.startsWith("https://"))) {
-                continue;
+            if (feed.getState() == Feed.STATE_SUBSCRIBED && !feed.isLocalFeed() && url != null
+                    && (url.startsWith("http://") || url.startsWith("https://"))) {
+                feedUrls.add(url);
             }
-            feedUrls.add(url);
-            feeds.put(feedJson(context, feed));
+        }
+        return feedUrls;
+    }
+
+    static Map<String, JSONObject> state(Context context) throws JSONException {
+        Map<String, JSONObject> state = new LinkedHashMap<>();
+        Set<String> feedUrls = subscribedFeedUrls();
+        for (Feed feed : DBReader.getFeedList()) {
+            if (feedUrls.contains(feed.getDownloadUrl())) {
+                JSONObject json = feedJson(context, feed);
+                json.put("kind", "feed");
+                state.put("feed" + SEP + feed.getDownloadUrl(), json);
+            }
         }
 
         Map<Long, FeedItem> episodes = new LinkedHashMap<>();
@@ -50,13 +102,13 @@ final class PlusSnapshot {
                 episodes.put(item.getId(), item);
             }
         }
-        JSONArray episodeList = new JSONArray();
         for (FeedItem item : episodes.values()) {
             JSONObject ref = ref(item, feedUrls);
             if (ref == null) {
                 continue;
             }
             FeedMedia media = item.getMedia();
+            ref.put("kind", "episode");
             ref.put("played", item.isPlayed());
             ref.put("favorite", item.isTagged(FeedItem.TAG_FAVORITE));
             ref.put("inInbox", item.isNew());
@@ -67,13 +119,14 @@ final class PlusSnapshot {
                 ref.put("playedAt", item.isPlayed() && media.getLastPlayedTimeHistory() != null
                         ? media.getLastPlayedTimeHistory().getTime() : JSONObject.NULL);
             }
-            episodeList.put(ref);
+            state.put(episodeKey(ref.getString("feedUrl"), ref.getString("guid")), ref);
         }
 
-        JSONArray playlists = new JSONArray();
         for (Playlist playlist : PlaylistDB.getPlaylists()) {
             JSONObject entry = new JSONObject();
-            entry.put("uuid", PlusSyncSettings.getPlaylistUuid(context, playlist.getId()));
+            String uuid = PlusSyncSettings.getPlaylistUuid(context, playlist.getId());
+            entry.put("kind", "playlist");
+            entry.put("uuid", uuid);
             entry.put("name", playlist.getTitle());
             entry.put("addPosition", addPosition(playlist.getAddLocation()));
             JSONArray speeds = new JSONArray();
@@ -85,34 +138,34 @@ final class PlusSnapshot {
             }
             entry.put("speedTiers", speeds);
             entry.put("items", refs(PlaylistDB.getItems(playlist.getId()), feedUrls));
-            playlists.put(entry);
+            state.put("playlist" + SEP + uuid, entry);
         }
 
         JSONObject queue = new JSONObject();
+        queue.put("kind", "queue");
         queue.put("items", refs(DBReader.getQueue(), feedUrls));
         Playlist loaded = PlaylistDB.getLoadedPlaylist();
         queue.put("loadedPlaylist", loaded != null
                 ? PlusSyncSettings.getPlaylistUuid(context, loaded.getId()) : JSONObject.NULL);
+        state.put("queue", queue);
 
-        JSONArray settings = new JSONArray();
-        settings.put(setting("speed", round(UserPreferences.getPlaybackSpeed())));
+        putSetting(state, "speed", round(UserPreferences.getPlaybackSpeed()));
         JSONArray presets = new JSONArray();
         for (Float speed : UserPreferences.getPlaybackSpeedArray()) {
             presets.put(round(speed));
         }
-        settings.put(setting("speedPresets", presets));
-        settings.put(setting("skipBack", UserPreferences.getRewindSecs()));
-        settings.put(setting("skipForward", UserPreferences.getFastForwardSecs()));
-        settings.put(setting("enqueueLocation", enqueueLocation(UserPreferences.getEnqueueLocation())));
-        settings.put(setting("smartMarkAsPlayedSecs", UserPreferences.getSmartMarkAsPlayedSecs()));
+        putSetting(state, "speedPresets", presets);
+        putSetting(state, "skipBack", UserPreferences.getRewindSecs());
+        putSetting(state, "skipForward", UserPreferences.getFastForwardSecs());
+        putSetting(state, "enqueueLocation", enqueueLocation(UserPreferences.getEnqueueLocation()));
+        putSetting(state, "smartMarkAsPlayedSecs", UserPreferences.getSmartMarkAsPlayedSecs());
+        return state;
+    }
 
-        JSONObject root = new JSONObject();
-        root.put("feeds", feeds);
-        root.put("episodes", episodeList);
-        root.put("playlists", playlists);
-        root.put("queue", queue);
-        root.put("settings", settings);
-        return root;
+    private static void putSetting(Map<String, JSONObject> state, String key, Object value) throws JSONException {
+        JSONObject json = setting(key, value);
+        json.put("kind", "settings");
+        state.put("settings" + SEP + key, json);
     }
 
     private static JSONObject feedJson(Context context, Feed feed) throws JSONException {

@@ -1225,4 +1225,8 @@
     <string name="plus_unlink">Unlink</string>
     <string name="plus_unlink_note">Stops syncing. Nothing is deleted on either side.</string>
     <string name="plus_unlinked">Unlinked.</string>
+    <string name="plus_sync_now">Sync now</string>
+    <string name="plus_syncing">Syncing…</string>
+    <string name="plus_sync_done">Synced.</string>
+    <string name="plus_sync_how">Syncs every 15 minutes and shortly after you play, pause or change something, whenever there\'s a connection.</string>
 </resources>
