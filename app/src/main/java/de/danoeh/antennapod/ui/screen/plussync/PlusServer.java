@@ -45,6 +45,26 @@ final class PlusServer {
         return execute(request, token);
     }
 
+    static JSONObject get(String server, String token, String path, int timeoutSeconds)
+            throws IOException, JSONException {
+        Request.Builder request = new Request.Builder().url(server + path).get();
+        if (token != null) {
+            request.header("Authorization", "Bearer " + token);
+        }
+        OkHttpClient client = AntennapodHttpClient.getHttpClient().newBuilder()
+                .callTimeout(timeoutSeconds, TimeUnit.SECONDS)
+                .readTimeout(timeoutSeconds, TimeUnit.SECONDS)
+                .build();
+        try (Response response = client.newCall(request.build()).execute()) {
+            ResponseBody body = response.body();
+            String text = body != null ? body.string() : "";
+            if (!response.isSuccessful()) {
+                throw new IOException("HTTP " + response.code());
+            }
+            return text.isEmpty() ? new JSONObject() : new JSONObject(text);
+        }
+    }
+
     static JSONObject delete(String server, String token, String path) throws IOException, JSONException {
         return execute(new Request.Builder().url(server + path).delete(), token);
     }

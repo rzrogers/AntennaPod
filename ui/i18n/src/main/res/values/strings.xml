@@ -1229,4 +1229,7 @@
     <string name="plus_syncing">Syncing…</string>
     <string name="plus_sync_done">Synced.</string>
     <string name="plus_sync_how">Syncs every 15 minutes and shortly after you play, pause or change something, whenever there\'s a connection.</string>
+    <string name="plus_now_paused_title">Paused: playing on %1$s</string>
+    <string name="plus_now_playing_on">Playing on %1$s · %2$s · ▶ plays here</string>
+    <string name="plus_now_not_on_phone">That episode isn\'t on this phone yet. Sync, then try again.</string>
 </resources>

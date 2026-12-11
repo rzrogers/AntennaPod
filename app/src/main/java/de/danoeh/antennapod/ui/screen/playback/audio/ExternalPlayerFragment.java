@@ -30,6 +30,8 @@ import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
 import de.danoeh.antennapod.ui.appstartintent.MediaButtonStarter;
 import de.danoeh.antennapod.ui.episodes.ImageResourceUtils;
 import de.danoeh.antennapod.ui.screen.playback.PlayButton;
+import de.danoeh.antennapod.ui.common.Converter;
+import de.danoeh.antennapod.ui.screen.plussync.PlusNow;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.Maybe;
 import io.reactivex.rxjava3.disposables.Disposable;
@@ -37,6 +39,7 @@ import io.reactivex.rxjava3.schedulers.Schedulers;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
+import org.json.JSONObject;
 
 /**
  * Fragment which is supposed to be displayed outside of the MediaplayerActivity.
@@ -51,6 +54,7 @@ public class ExternalPlayerFragment extends Fragment {
     private ProgressBar progressBar;
     private Disposable disposable;
     private Playable currentMedia;
+    private final Runnable plusListener = this::showPlusRemote;
 
     public ExternalPlayerFragment() {
         super();
@@ -79,6 +83,10 @@ public class ExternalPlayerFragment extends Fragment {
             }
         });
         butPlay.setOnClickListener(v -> {
+            if (PlusNow.otherDevicePlaying() != null) {
+                PlusNow.playHere(getContext());
+                return;
+            }
             if (PlaybackService.isRunning
                     && PlaybackPreferences.getCurrentPlayerStatus() == PlaybackPreferences.PLAYER_STATUS_PLAYING) {
                 if (BuildConfig.USE_MEDIA3_PLAYBACK_SERVICE) {
@@ -101,12 +109,14 @@ public class ExternalPlayerFragment extends Fragment {
         super.onStart();
         loadMediaInfo();
         EventBus.getDefault().register(this);
+        PlusNow.addListener(plusListener);
     }
 
     @Override
     public void onStop() {
         super.onStop();
         EventBus.getDefault().unregister(this);
+        PlusNow.removeListener(plusListener);
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)
@@ -188,5 +198,25 @@ public class ExternalPlayerFragment extends Fragment {
             butPlay.setVisibility(View.VISIBLE);
             ((MainActivity) getActivity()).getBottomSheet().setLocked(false);
         }
+        showPlusRemote();
+    }
+
+    private void showPlusRemote() {
+        if (currentMedia == null || getContext() == null) {
+            return;
+        }
+        JSONObject other = PlusNow.otherDevicePlaying();
+        if (other == null) {
+            txtvTitle.setText(currentMedia.getEpisodeTitle());
+            feedName.setText(currentMedia.getFeedTitle());
+            return;
+        }
+        JSONObject episode = other.optJSONObject("episode");
+        if (episode != null) {
+            txtvTitle.setText(episode.optString("title"));
+        }
+        feedName.setText(getString(R.string.plus_now_playing_on, other.optString("deviceName"),
+                Converter.getDurationStringLong(PlusNow.remotePositionSeconds() * 1000)));
+        butPlay.setIsShowPlay(true);
     }
 }
