@@ -39,6 +39,7 @@ public class PlusSyncWorker extends Worker {
     public static void register(Context context) {
         Context appContext = context.getApplicationContext();
         EventBus.getDefault().register(new Trigger(appContext));
+        PlusNow.register(appContext);
         if (PlusSyncSettings.isLinked(appContext)) {
             enqueuePeriodic(appContext);
         }
