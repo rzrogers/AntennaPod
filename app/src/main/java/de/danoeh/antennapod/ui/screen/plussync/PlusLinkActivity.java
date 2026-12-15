@@ -101,6 +101,14 @@ public class PlusLinkActivity extends ToolbarActivity {
         } else {
             viewBinding.lastSynced.setText(R.string.plus_not_copied_up);
         }
+        long nowAt = PlusNow.getStatusAt(this);
+        if (nowAt > 0) {
+            CharSequence when = DateUtils.getRelativeTimeSpanString(nowAt, System.currentTimeMillis(),
+                    DateUtils.SECOND_IN_MILLIS);
+            String error = PlusNow.getStatusError(this);
+            viewBinding.lastSynced.append("\n" + (error == null ? getString(R.string.plus_now_sent, when)
+                    : getString(R.string.plus_now_failed, when, error)));
+        }
         boolean copiedUp = PlusSyncSettings.getCursor(this) >= 0;
         viewBinding.copyUpButton.setVisibility(copiedUp ? View.GONE : View.VISIBLE);
         viewBinding.syncNowButton.setVisibility(copiedUp ? View.VISIBLE : View.GONE);
