@@ -73,3 +73,7 @@ AntennaPod+ is a modified version of [AntennaPod](https://github.com/AntennaPod/
     - Fix: handing back to the phone (and the watch's position reports) now also move the phone's paused player, not only the saved position, so the phone no longer resumes from where it had stopped. `Media3PlaybackService.plusAlive` tells the watch handler when the player service exists.
     - Code: watch `sync/WatchStore`, `sync/WatchDownloads`, `WatchDownloadsActivity`; `WearMessageSender` tracks whether the phone is nearby and answers list and play requests locally when it is not (`WatchPlayback.offline`). New watch dependency: WorkManager.
   - Build 23 (fix): build 22's watch app crashed at start because the release shrinker removed the constructor of WorkManager's database (`WorkDatabase_Impl`), which is created by reflection. `app-wearos/proguard.cfg` now keeps it and the worker constructors. No other change.
+
+## Build 30: hand-off fix
+- The phone now reports "now playing" from the player's own status (checked every 10 seconds while the player is open), instead of waiting for a start event that came too early. Fixes the web player never seeing the phone play.
+- Settings → Synchronization → AntennaPod+ server shows when "now playing" was last sent, or why it couldn't be.
