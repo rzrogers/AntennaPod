@@ -1,0 +1,48 @@
+package de.danoeh.antennapod.storage.preferences;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+public final class AdSkipPreferences {
+    public static final int MODE_OFF = 0;
+    public static final int MODE_ASK = 1;
+    public static final int MODE_AUTO = 2;
+    public static final int KIND_AD = 0;
+    public static final int KIND_INTRO = 1;
+    public static final int KIND_OUTRO = 2;
+
+    private static final String PREF_NAME = "antennapod_plus_ad_skip";
+    private static final String ADS_PREFIX = "ads_";
+    private static final String INTROS_PREFIX = "intros_";
+
+    private AdSkipPreferences() {
+    }
+
+    private static SharedPreferences prefs(Context context) {
+        return context.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+    }
+
+    private static String key(long feedId, boolean ads) {
+        return (ads ? ADS_PREFIX : INTROS_PREFIX) + feedId;
+    }
+
+    public static int getAdsMode(Context context, long feedId) {
+        return prefs(context).getInt(key(feedId, true), MODE_OFF);
+    }
+
+    public static void setAdsMode(Context context, long feedId, int mode) {
+        prefs(context).edit().putInt(key(feedId, true), mode).apply();
+    }
+
+    public static int getIntrosMode(Context context, long feedId) {
+        return prefs(context).getInt(key(feedId, false), MODE_OFF);
+    }
+
+    public static void setIntrosMode(Context context, long feedId, int mode) {
+        prefs(context).edit().putInt(key(feedId, false), mode).apply();
+    }
+
+    public static int getMode(Context context, long feedId, int kind) {
+        return kind == KIND_AD ? getAdsMode(context, feedId) : getIntrosMode(context, feedId);
+    }
+}

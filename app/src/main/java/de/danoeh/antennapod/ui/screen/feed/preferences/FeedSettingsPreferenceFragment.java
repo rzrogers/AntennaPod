@@ -140,6 +140,8 @@ public class FeedSettingsPreferenceFragment extends PreferenceFragmentCompat {
 
                     setupPreferences();
                     FeedPlaylistPreference.setup(findPreference("feedAddToPlaylist"), feed.getId());
+                    AdSkipFeedPreferences.setup(findPreference("skipAds"), findPreference("skipIntros"),
+                            feed.getId());
                     updateAutoDeleteSummary();
                     updateAutoDownloadEnabledSummary();
                     updateNewEpisodesActionSummary();

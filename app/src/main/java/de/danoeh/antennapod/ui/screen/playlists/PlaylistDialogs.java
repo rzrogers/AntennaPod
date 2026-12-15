@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.ArrayList;
 
 import de.danoeh.antennapod.R;
+import de.danoeh.antennapod.activity.MainActivity;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.Playlist;
 import de.danoeh.antennapod.model.feed.SortOrder;
@@ -27,18 +28,14 @@ public final class PlaylistDialogs {
     }
 
     public static boolean onMenuItemClick(Context context, Playlist playlist, int itemId, Runnable onDeleted) {
-        if (itemId == R.id.playlist_sort_item) {
+        if (itemId == R.id.playlist_settings_item) {
+            if (context instanceof MainActivity) {
+                ((MainActivity) context).loadChildFragment(PlaylistSettingsFragment.newInstance(playlist.getId()));
+            }
+        } else if (itemId == R.id.playlist_sort_item) {
             showSort(context, playlist.getId());
-        } else if (itemId == R.id.playlist_add_location_item) {
-            showAddLocation(context, playlist.getId(), playlist.getAddLocation());
-        } else if (itemId == R.id.playlist_auto_download_item) {
-            showAutoDownload(context, playlist.getId(), playlist.getAutoDownload());
-        } else if (itemId == R.id.playlist_speed_item) {
-            PlaylistSpeedDialog.show(context, playlist);
         } else if (itemId == R.id.playlist_add_to_home_screen_item) {
             PlaylistPlayer.requestShortcut(context, playlist);
-        } else if (itemId == R.id.rename_playlist_item) {
-            showRename(context, playlist);
         } else if (itemId == R.id.delete_playlist_item) {
             showDelete(context, playlist, onDeleted);
         } else {

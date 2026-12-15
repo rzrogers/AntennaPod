@@ -7,6 +7,7 @@ import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.ProgressBar;
 import android.widget.SeekBar;
@@ -30,6 +31,7 @@ import de.danoeh.antennapod.playback.service.PlaybackService;
 import de.danoeh.antennapod.playback.service.PlaybackServiceStarter;
 import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.database.DBWriter;
+import de.danoeh.antennapod.storage.preferences.AdSkipPreferences;
 import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
 import de.danoeh.antennapod.ui.appstartintent.MainActivityStarter;
 import de.danoeh.antennapod.ui.appstartintent.MediaButtonStarter;
@@ -57,6 +59,8 @@ import de.danoeh.antennapod.activity.MainActivity;
 import de.danoeh.antennapod.ui.common.Converter;
 import de.danoeh.antennapod.ui.screen.feed.preferences.SkipPreferenceDialog;
 import de.danoeh.antennapod.ui.screen.playback.JumpIcons;
+import de.danoeh.antennapod.event.AdSkipActionEvent;
+import de.danoeh.antennapod.event.AdSkipStateEvent;
 import de.danoeh.antennapod.event.FeedItemEvent;
 import de.danoeh.antennapod.event.PlayerErrorEvent;
 import de.danoeh.antennapod.event.PlayerStatusEvent;
@@ -101,6 +105,8 @@ public class AudioPlayerFragment extends Fragment implements
     private MaterialToolbar toolbar;
     private ProgressBar progressIndicator;
     private CardView cardViewSeek;
+    private Button butSkipAd;
+    private AdSkipStateEvent adSkipState = AdSkipStateEvent.none();
     private TextView txtvSeek;
 
     private FeedMedia currentMedia;
@@ -140,6 +146,10 @@ public class AudioPlayerFragment extends Fragment implements
         butSkip = root.findViewById(R.id.butSkip);
         progressIndicator = root.findViewById(R.id.progLoading);
         cardViewSeek = root.findViewById(R.id.cardViewSeek);
+        butSkipAd = root.findViewById(R.id.butSkipAd);
+        butSkipAd.setOnClickListener(v -> EventBus.getDefault().post(new AdSkipActionEvent(
+                adSkipState.state == AdSkipStateEvent.STATE_UNDO
+                        ? AdSkipActionEvent.ACTION_UNDO : AdSkipActionEvent.ACTION_SKIP)));
         txtvSeek = root.findViewById(R.id.txtvSeek);
 
         setupLengthTextView();
@@ -377,6 +387,33 @@ public class AudioPlayerFragment extends Fragment implements
         if (disposable != null) {
             disposable.dispose();
         }
+    }
+
+    @Subscribe(sticky = true, threadMode = ThreadMode.MAIN)
+    @SuppressWarnings("unused")
+    public void onAdSkipState(AdSkipStateEvent event) {
+        adSkipState = event;
+        if (butSkipAd == null) {
+            return;
+        }
+        if (event.state == AdSkipStateEvent.STATE_NONE) {
+            butSkipAd.setVisibility(View.GONE);
+            return;
+        }
+        long seconds = Math.max(1, event.lengthMs / 1000);
+        String length = (seconds / 60) + ":" + (seconds % 60 < 10 ? "0" : "") + (seconds % 60);
+        int text;
+        if (event.state == AdSkipStateEvent.STATE_UNDO) {
+            text = R.string.undo_skip_button;
+        } else if (event.kind == AdSkipPreferences.KIND_INTRO) {
+            text = R.string.skip_intro_button;
+        } else if (event.kind == AdSkipPreferences.KIND_OUTRO) {
+            text = R.string.skip_outro_button;
+        } else {
+            text = R.string.skip_ad_button;
+        }
+        butSkipAd.setText(getString(text, length));
+        butSkipAd.setVisibility(View.VISIBLE);
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)

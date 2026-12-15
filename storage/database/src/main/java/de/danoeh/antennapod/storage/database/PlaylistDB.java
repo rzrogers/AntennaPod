@@ -409,6 +409,39 @@ public final class PlaylistDB {
         });
     }
 
+    @NonNull
+    public static synchronized Set<Long> getPlaylistFeedIds(long playlistId) {
+        Set<Long> ids = new HashSet<>();
+        try (Cursor cursor = db().rawQuery("SELECT DISTINCT " + KEY_FEED + " FROM " + TABLE_NAME_PLAYLIST_FEEDS
+                + " WHERE " + KEY_PLAYLIST + "=?", new String[]{String.valueOf(playlistId)})) {
+            while (cursor.moveToNext()) {
+                ids.add(cursor.getLong(0));
+            }
+        }
+        return ids;
+    }
+
+    public static Future<?> setPlaylistFeeds(long playlistId, Set<Long> feedIds) {
+        return runOnDbThread(() -> {
+            SQLiteDatabase db = db();
+            db.beginTransactionNonExclusive();
+            try {
+                db.delete(TABLE_NAME_PLAYLIST_FEEDS, KEY_PLAYLIST + "=?", new String[]{String.valueOf(playlistId)});
+                ContentValues values = new ContentValues();
+                for (long feedId : feedIds) {
+                    values.clear();
+                    values.put(KEY_FEED, feedId);
+                    values.put(KEY_PLAYLIST, playlistId);
+                    db.insert(TABLE_NAME_PLAYLIST_FEEDS, null, values);
+                }
+                db.setTransactionSuccessful();
+            } finally {
+                db.endTransaction();
+            }
+            EventBus.getDefault().post(new PlaylistEvent(playlistId));
+        });
+    }
+
     public static Future<?> addNewFeedItems(long feedId, List<FeedItem> items) {
         List<FeedItem> newItems = new ArrayList<>();
         for (FeedItem item : items) {

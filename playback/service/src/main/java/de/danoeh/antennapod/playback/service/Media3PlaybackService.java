@@ -28,6 +28,8 @@ import androidx.media3.session.SessionResult;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 
+import de.danoeh.antennapod.event.AdSkipActionEvent;
+import de.danoeh.antennapod.event.AdSkipStateEvent;
 import de.danoeh.antennapod.event.MessageEvent;
 import de.danoeh.antennapod.event.PlaylistEvent;
 import de.danoeh.antennapod.event.QueueEvent;
@@ -55,6 +57,7 @@ import de.danoeh.antennapod.playback.cast.CastPlayerWrapper;
 import de.danoeh.antennapod.playback.service.internal.ExoPlayerUtils;
 import de.danoeh.antennapod.playback.service.internal.MediaLibrarySessionCallback;
 import de.danoeh.antennapod.playback.service.internal.PlayableUtils;
+import de.danoeh.antennapod.playback.service.internal.AdSkipper;
 import de.danoeh.antennapod.playback.service.internal.SkipUtils;
 import de.danoeh.antennapod.playback.service.internal.SleepTimer;
 import de.danoeh.antennapod.playback.service.internal.ClockSleepTimer;
@@ -108,6 +111,7 @@ public class Media3PlaybackService extends MediaLibraryService {
     @Nullable
     private LoudnessEnhancer loudnessEnhancer = null;
     private float volumeAdaptionFactor = 1.0f;
+    private AdSkipper adSkipper;
     private final SharedPreferences.OnSharedPreferenceChangeListener jumpSecsListener = (prefs, key) -> {
         if (UserPreferences.isJumpSecsKey(key) && this.mediaSession != null) {
             this.sessionCallback.refreshNotification(this.mediaSession);
@@ -119,6 +123,22 @@ public class Media3PlaybackService extends MediaLibraryService {
     public void onCreate() {
         super.onCreate();
         plusAlive = true;
+        adSkipper = new AdSkipper(this, new AdSkipper.Host() {
+            @Override
+            public void seekTo(long positionMs) {
+                if (player != null) {
+                    player.seekTo(positionMs);
+                }
+            }
+
+            @Override
+            @OptIn(markerClass = UnstableApi.class)
+            public void onButtonsChanged() {
+                if (mediaSession != null) {
+                    sessionCallback.refreshNotification(mediaSession);
+                }
+            }
+        });
         EventBus.getDefault().register(this);
         DefaultMediaNotificationProvider notificationProvider = new DefaultMediaNotificationProvider(this,
                 session -> R.id.notification_playing,
@@ -341,6 +361,12 @@ public class Media3PlaybackService extends MediaLibraryService {
             } else if (customCommand.customAction.equals(SESSION_COMMAND_EXTEND_SLEEP_TIMER.customAction)) {
                 extendSleepTimer(MediaLibrarySessionCallback.getLong(args, 0));
                 return Futures.immediateFuture(new SessionResult(SessionResult.RESULT_SUCCESS));
+            } else if (customCommand.customAction.equals(SESSION_COMMAND_SKIP_AD.customAction)) {
+                if (adSkipper != null) {
+                    adSkipper.onAction(AdSkipper.getState().state == AdSkipStateEvent.STATE_UNDO
+                            ? AdSkipActionEvent.ACTION_UNDO : AdSkipActionEvent.ACTION_SKIP);
+                }
+                return Futures.immediateFuture(new SessionResult(SessionResult.RESULT_SUCCESS));
             }
             return super.onCustomCommand(session, controller, customCommand, args);
         }
@@ -492,6 +518,9 @@ public class Media3PlaybackService extends MediaLibraryService {
     @Override
     public void onDestroy() {
         plusAlive = false;
+        if (adSkipper != null) {
+            adSkipper.reset();
+        }
         PlaybackService.isRunning = false;
         UserPreferences.unregisterListener(jumpSecsListener);
         cancelPositionObserver();
@@ -554,6 +583,8 @@ public class Media3PlaybackService extends MediaLibraryService {
                                 }
                                 if (SkipUtils.skipEndingIfNecessary(this, currentPlayable, position, duration, speed)) {
                                     player.seekTo(player.getDuration());
+                                } else {
+                                    adSkipper.onPosition(currentPlayable, position, duration);
                                 }
                             }
                         }, error -> Log.e(TAG, "Position observer error", error));
@@ -976,6 +1007,14 @@ public class Media3PlaybackService extends MediaLibraryService {
                     .setVolumeAdaptionSetting(event.getVolumeAdaptionSetting());
             volumeAdaptionFactor = event.getVolumeAdaptionSetting().getAdaptionFactor();
             applyVolumeAdaption(1.0f);
+        }
+    }
+
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    @SuppressWarnings("unused")
+    public void onAdSkipAction(AdSkipActionEvent event) {
+        if (adSkipper != null) {
+            adSkipper.onAction(event.action);
         }
     }
 

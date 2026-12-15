@@ -46,6 +46,27 @@
     </PreferenceCategory>
 
     <PreferenceCategory
+        android:key="skippingCategory"
+        android:title="@string/skipping_category">
+
+        <Preference
+            android:icon="@drawable/ic_skip_24dp"
+            android:key="skipAds"
+            android:title="@string/skip_ads_pref_title" />
+
+        <Preference
+            android:icon="@drawable/ic_skip_24dp"
+            android:key="skipIntros"
+            android:title="@string/skip_intros_pref_title" />
+
+        <Preference
+            android:key="skippingNote"
+            android:selectable="false"
+            android:summary="@string/skipping_note" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
         android:title="@string/automation">
 
         <SwitchPreferenceCompat

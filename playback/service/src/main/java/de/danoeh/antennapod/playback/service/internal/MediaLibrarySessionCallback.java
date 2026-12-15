@@ -26,6 +26,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.SettableFuture;
+import de.danoeh.antennapod.event.AdSkipStateEvent;
 import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.FeedItemFilter;
@@ -36,6 +37,7 @@ import de.danoeh.antennapod.playback.base.RewindAfterPauseUtils;
 import de.danoeh.antennapod.ui.appstartintent.MediaButtonStarter;
 import de.danoeh.antennapod.playback.service.R;
 import de.danoeh.antennapod.storage.database.DBReader;
+import de.danoeh.antennapod.storage.preferences.AdSkipPreferences;
 import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import de.danoeh.antennapod.event.playback.SleepTimerUpdatedEvent;
@@ -80,6 +82,8 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
             = new SessionCommand("disable_sleep_timer", Bundle.EMPTY);
     public static final SessionCommand SESSION_COMMAND_EXTEND_SLEEP_TIMER
             = new SessionCommand("extend_sleep_timer", Bundle.EMPTY);
+    protected static final SessionCommand SESSION_COMMAND_SKIP_AD
+            = new SessionCommand("skip_ad", Bundle.EMPTY);
 
     private static final String EXTRA_VALUE = "value";
 
@@ -125,6 +129,7 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
                 .add(SESSION_COMMAND_SET_SLEEP_TIMER)
                 .add(SESSION_COMMAND_DISABLE_SLEEP_TIMER)
                 .add(SESSION_COMMAND_EXTEND_SLEEP_TIMER)
+                .add(SESSION_COMMAND_SKIP_AD)
                 .build();
         Player.Commands playerCommands = new Player.Commands.Builder()
                 .addAllCommands()
@@ -164,6 +169,21 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
                 .setCustomIconResId(JumpButtonIcon.forward(UserPreferences.getFastForwardSecs()))
                 .setDisplayName(context.getString(R.string.fast_forward_label))
                 .build());
+
+        AdSkipStateEvent adSkipState = AdSkipper.getState();
+        if (adSkipState.state != AdSkipStateEvent.STATE_NONE) {
+            boolean undo = adSkipState.state == AdSkipStateEvent.STATE_UNDO;
+            buttons.add(new CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+                    .setSessionCommand(SESSION_COMMAND_SKIP_AD)
+                    .setCustomIconResId(undo ? R.drawable.ic_notification_undo_skip
+                            : adSkipState.kind == AdSkipPreferences.KIND_AD
+                            ? R.drawable.ic_notification_skip_ad : R.drawable.ic_notification_skip_intro)
+                    .setDisplayName(context.getString(undo ? R.string.undo_skip_label
+                            : adSkipState.kind == AdSkipPreferences.KIND_AD ? R.string.skip_ad_label
+                            : adSkipState.kind == AdSkipPreferences.KIND_INTRO
+                            ? R.string.skip_intro_outro_label : R.string.skip_outro_label))
+                    .build());
+        }
 
         if (UserPreferences.showPlaybackSpeedOnFullNotification()) {
             float speed = session.getPlayer().getPlaybackParameters().speed;

@@ -78,6 +78,18 @@
 
         </androidx.cardview.widget.CardView>
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/butSkipAd"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignBottom="@id/pager"
+            android:layout_alignParentEnd="true"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="12dp"
+            android:visibility="gone"
+            tools:text="Skip ad · 1:30"
+            tools:visibility="visible" />
+
         <LinearLayout
             android:id="@+id/playtime_layout"
             android:layout_width="match_parent"
