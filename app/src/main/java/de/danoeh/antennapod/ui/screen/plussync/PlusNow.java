@@ -39,6 +39,7 @@ import de.danoeh.antennapod.playback.service.PlaybackController;
 import de.danoeh.antennapod.playback.service.PlaybackServiceStarter;
 import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.database.DBWriter;
+import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
 import de.danoeh.antennapod.storage.preferences.PlusSyncSettings;
 import de.danoeh.antennapod.ui.appstartintent.MainActivityStarter;
 import de.danoeh.antennapod.ui.notifications.NotificationUtils;
@@ -47,6 +48,8 @@ public final class PlusNow {
     private static final String TAG = "PlusNow";
     private static final String PREFS = "antennapod_plus_now";
     private static final String LOCAL_AT = "local_at";
+    private static final String STATUS_AT = "status_at";
+    private static final String STATUS_ERROR = "status_error";
     private static final int NOTIFICATION_ID = 0x504c5553;
     private static final long TICK_MS = 10000;
 
@@ -120,11 +123,16 @@ public final class PlusNow {
             onState(false, null, 0, 1);
             return;
         }
-        PlaybackController.bindToMedia3Service(context, controller -> {
-            String mediaId = controller.getCurrentMediaItem() != null ? controller.getCurrentMediaItem().mediaId : null;
-            onState(controller.isPlaying(), mediaId, controller.getCurrentPosition(),
-                    controller.getPlaybackParameters().speed);
-        });
+        HANDLER.postDelayed(TICK, TICK_MS);
+        boolean isPlaying = PlaybackPreferences.getCurrentPlayerStatus() == PlaybackPreferences.PLAYER_STATUS_PLAYING;
+        long mediaId = PlaybackPreferences.getCurrentlyPlayingFeedMediaId();
+        if (mediaId <= 0 || (!isPlaying && !playing)) {
+            onState(false, null, 0, 1);
+            return;
+        }
+        PlaybackController.bindToMedia3Service(context, controller ->
+                onState(isPlaying, String.valueOf(mediaId), controller.getCurrentPosition(),
+                        controller.getPlaybackParameters().speed));
     }
 
     private static void onState(boolean isPlaying, @Nullable String mediaId, long positionMs, float speed) {
@@ -137,7 +145,6 @@ public final class PlusNow {
             prefs.edit().putLong(LOCAL_AT, System.currentTimeMillis()).apply();
         }
         if (isPlaying) {
-            HANDLER.postDelayed(TICK, TICK_MS);
             NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID);
             ensurePolling();
         }
@@ -151,6 +158,7 @@ public final class PlusNow {
         EXECUTOR.execute(() -> {
             FeedItem item = itemForMediaId(mediaId);
             if (item == null) {
+                setStatus("no episode for media " + mediaId);
                 return;
             }
             long position = positionMs;
@@ -230,6 +238,7 @@ public final class PlusNow {
     private static void report(FeedItem item, long positionMs, float speed, boolean isPlaying) {
         JSONObject body = ref(item);
         if (body == null) {
+            setStatus("no show address for this episode");
             return;
         }
         try {
@@ -237,9 +246,25 @@ public final class PlusNow {
             body.put("speed", speed);
             body.put("playing", isPlaying);
             PlusServer.post(PlusSyncSettings.getServer(context), PlusSyncSettings.getToken(context), "/api/now", body);
+            setStatus(null);
         } catch (Exception e) {
             Log.d(TAG, "Couldn't report: " + e.getMessage());
+            setStatus(e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
         }
+    }
+
+    private static void setStatus(@Nullable String error) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putLong(STATUS_AT, System.currentTimeMillis()).putString(STATUS_ERROR, error).apply();
+    }
+
+    public static long getStatusAt(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(STATUS_AT, 0);
+    }
+
+    @Nullable
+    public static String getStatusError(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(STATUS_ERROR, null);
     }
 
     private static synchronized void ensurePolling() {
