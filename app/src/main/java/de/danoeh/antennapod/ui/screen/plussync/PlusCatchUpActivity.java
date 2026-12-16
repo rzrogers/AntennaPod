@@ -194,7 +194,7 @@ public class PlusCatchUpActivity extends ToolbarActivity {
                 addText(bitLine(bits.optJSONObject(i)), 15, false, false);
             }
             if (shown < bits.length()) {
-                Button more = new MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle);
+                Button more = new MaterialButton(this, null, android.R.attr.borderlessButtonStyle);
                 more.setText(getString(R.string.catch_up_show_all, bits.length()));
                 more.setOnClickListener(v -> {
                     allBits = true;
