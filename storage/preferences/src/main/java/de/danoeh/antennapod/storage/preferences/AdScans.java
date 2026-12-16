@@ -22,6 +22,7 @@ public final class AdScans {
     private static final String PREF_NAME = "antennapod_plus_scans";
     private static final String WRONG_PREF_NAME = "antennapod_plus_scans_wrong";
     private static final String SWAPPED_PREF_NAME = "antennapod_plus_scans_swapped";
+    private static final String HINTS_PREF_NAME = "antennapod_plus_scans_hints";
     public static final String SEP = "\u0001";
     public static final long MATCH_MS = 1000;
 
@@ -182,6 +183,49 @@ public final class AdScans {
         } catch (JSONException e) {
             Log.e(TAG, Log.getStackTraceString(e));
         }
+    }
+
+    public static void addHint(String key, long at) {
+        if (appContext == null || key == null) {
+            return;
+        }
+        SharedPreferences hints = prefs(HINTS_PREF_NAME);
+        try {
+            JSONArray list = new JSONArray(hints.getString(key, "[]"));
+            JSONObject hint = new JSONObject();
+            hint.put("at", at);
+            list.put(hint);
+            hints.edit().putString(key, list.toString()).apply();
+        } catch (JSONException e) {
+            Log.e(TAG, Log.getStackTraceString(e));
+        }
+    }
+
+    public static Map<String, JSONArray> getHints() {
+        return readLists(HINTS_PREF_NAME);
+    }
+
+    public static void clearHints(Iterable<String> keys) {
+        SharedPreferences.Editor editor = prefs(HINTS_PREF_NAME).edit();
+        for (String key : keys) {
+            editor.remove(key);
+        }
+        editor.apply();
+    }
+
+    private static Map<String, JSONArray> readLists(String name) {
+        Map<String, JSONArray> result = new HashMap<>();
+        if (appContext == null) {
+            return result;
+        }
+        for (Map.Entry<String, ?> entry : prefs(name).getAll().entrySet()) {
+            try {
+                result.put(entry.getKey(), new JSONArray(String.valueOf(entry.getValue())));
+            } catch (JSONException e) {
+                Log.e(TAG, Log.getStackTraceString(e));
+            }
+        }
+        return result;
     }
 
     public static Map<String, JSONArray> getWrong() {

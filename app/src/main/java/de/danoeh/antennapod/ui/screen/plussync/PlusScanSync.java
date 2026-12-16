@@ -45,6 +45,25 @@ final class PlusScanSync {
         return keys;
     }
 
+    static List<String> addHints(JSONArray changes, long now) throws Exception {
+        List<String> keys = new ArrayList<>();
+        for (Map.Entry<String, JSONArray> entry : AdScans.getHints().entrySet()) {
+            String[] parts = entry.getKey().split(AdScans.SEP, 2);
+            if (parts.length != 2) {
+                continue;
+            }
+            JSONObject change = new JSONObject();
+            change.put("kind", "scan");
+            change.put("at", now);
+            change.put("feedUrl", parts[0]);
+            change.put("guid", parts[1]);
+            change.put("hints", entry.getValue());
+            changes.put(change);
+            keys.add(entry.getKey());
+        }
+        return keys;
+    }
+
     static void apply(Context context, PlusSync.Lookup lookup, List<JSONObject> scans) {
         boolean canSwap = NetworkUtils.isAutoDownloadAllowed();
         for (JSONObject change : scans) {

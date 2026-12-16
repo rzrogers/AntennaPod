@@ -157,6 +157,19 @@ public class AdSkipper {
         host.onButtonsChanged();
     }
 
+    public void markAdHere(FeedMedia media, long position) {
+        String key = media != null ? AdScans.keyOf(media.getItem()) : null;
+        if (key == null) {
+            return;
+        }
+        AdScans.addHint(key, position);
+        long seconds = position / 1000;
+        String at = seconds >= 3600
+                ? String.format(Locale.US, "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+                : String.format(Locale.US, "%d:%02d", seconds / 60, seconds % 60);
+        EventBus.getDefault().post(new MessageEvent(context.getString(R.string.ad_here_sent, at)));
+    }
+
     private String skippedMessage(Range range) {
         String length = formatLength(range.end - range.start);
         if (range.kind == AdSkipPreferences.KIND_INTRO) {

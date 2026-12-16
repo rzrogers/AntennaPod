@@ -20,6 +20,7 @@ import org.greenrobot.eventbus.ThreadMode;
 
 import java.util.concurrent.TimeUnit;
 
+import de.danoeh.antennapod.event.AdSkipActionEvent;
 import de.danoeh.antennapod.event.FeedItemEvent;
 import de.danoeh.antennapod.event.FeedListUpdateEvent;
 import de.danoeh.antennapod.event.PlayerStatusEvent;
@@ -114,6 +115,11 @@ public class PlusSyncWorker extends Worker {
 
         @Subscribe(threadMode = ThreadMode.ASYNC)
         public void onFeedListUpdateEvent(FeedListUpdateEvent event) {
+            syncSoon(context);
+        }
+
+        @Subscribe(threadMode = ThreadMode.ASYNC)
+        public void onAdSkipActionEvent(AdSkipActionEvent event) {
             syncSoon(context);
         }
     }

@@ -89,7 +89,15 @@ public class PlusScanActivity extends ToolbarActivity {
         }
         String server = PlusSyncSettings.getServer(this);
         String token = PlusSyncSettings.getToken(this);
-        disposable = Observable.fromCallable(() -> PlusServer.get(server, token, "/api/scans", 20))
+        disposable = Observable.fromCallable(() -> {
+            JSONObject scans = PlusServer.get(server, token, "/api/scans", 20);
+            try {
+                scans.put("transcripts", PlusServer.get(server, token, "/api/transcripts", 20));
+            } catch (Exception e) {
+                Log.e(TAG, Log.getStackTraceString(e));
+            }
+            return scans;
+        })
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(this::show, error -> {
@@ -121,6 +129,30 @@ public class PlusScanActivity extends ToolbarActivity {
             addHeading(getString(R.string.plus_scan_now));
             addText(current.optString("title"), true);
             addText(current.optString("feedTitle") + " · " + stepName(current.optString("step")), false);
+        }
+
+        JSONObject transcripts = data.optJSONObject("transcripts");
+        if (transcripts != null) {
+            addHeading(getString(R.string.plus_scan_worker));
+            JSONArray workers = transcripts.optJSONArray("workers");
+            if (workers == null || workers.length() == 0) {
+                addText(getString(R.string.plus_scan_worker_none), false);
+            } else {
+                addText(getString(R.string.plus_scan_worker_totals, transcripts.optInt("done"),
+                        transcripts.optInt("waiting")), false);
+            }
+            JSONArray hints = transcripts.optJSONArray("hints");
+            if (hints != null && hints.length() > 0) {
+                addHeading(getString(R.string.plus_scan_hints));
+                for (int i = 0; i < hints.length(); i++) {
+                    JSONObject h = hints.optJSONObject(i);
+                    String result = h.isNull("result") ? getString(R.string.plus_scan_hint_waiting)
+                            : "found".equals(h.optString("result")) ? getString(R.string.plus_scan_hint_found)
+                            : getString(R.string.plus_scan_hint_not_found);
+                    addText(h.optString("title"), true);
+                    addText(h.optString("feedTitle") + " · " + result, false);
+                }
+            }
         }
 
         addHeading(getString(R.string.plus_scan_recent));

@@ -33,6 +33,7 @@ import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.database.DBWriter;
 import de.danoeh.antennapod.storage.preferences.AdSkipPreferences;
 import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
+import de.danoeh.antennapod.storage.preferences.PlusSyncSettings;
 import de.danoeh.antennapod.ui.appstartintent.MainActivityStarter;
 import de.danoeh.antennapod.ui.appstartintent.MediaButtonStarter;
 import de.danoeh.antennapod.ui.appstartintent.OnlineFeedviewActivityStarter;
@@ -150,6 +151,10 @@ public class AudioPlayerFragment extends Fragment implements
         butSkipAd.setOnClickListener(v -> EventBus.getDefault().post(new AdSkipActionEvent(
                 adSkipState.state == AdSkipStateEvent.STATE_UNDO
                         ? AdSkipActionEvent.ACTION_UNDO : AdSkipActionEvent.ACTION_SKIP)));
+        Button butAdHere = root.findViewById(R.id.butAdHere);
+        butAdHere.setVisibility(PlusSyncSettings.isLinked(requireContext()) ? View.VISIBLE : View.GONE);
+        butAdHere.setOnClickListener(v -> EventBus.getDefault().post(
+                new AdSkipActionEvent(AdSkipActionEvent.ACTION_AD_HERE)));
         txtvSeek = root.findViewById(R.id.txtvSeek);
 
         setupLengthTextView();

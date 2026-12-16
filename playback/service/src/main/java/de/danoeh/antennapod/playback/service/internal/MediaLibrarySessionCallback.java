@@ -39,6 +39,7 @@ import de.danoeh.antennapod.playback.service.R;
 import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.preferences.AdSkipPreferences;
 import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
+import de.danoeh.antennapod.storage.preferences.PlusSyncSettings;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import de.danoeh.antennapod.event.playback.SleepTimerUpdatedEvent;
 import org.greenrobot.eventbus.EventBus;
@@ -84,6 +85,8 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
             = new SessionCommand("extend_sleep_timer", Bundle.EMPTY);
     protected static final SessionCommand SESSION_COMMAND_SKIP_AD
             = new SessionCommand("skip_ad", Bundle.EMPTY);
+    protected static final SessionCommand SESSION_COMMAND_AD_HERE
+            = new SessionCommand("ad_here", Bundle.EMPTY);
 
     private static final String EXTRA_VALUE = "value";
 
@@ -130,6 +133,7 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
                 .add(SESSION_COMMAND_DISABLE_SLEEP_TIMER)
                 .add(SESSION_COMMAND_EXTEND_SLEEP_TIMER)
                 .add(SESSION_COMMAND_SKIP_AD)
+                .add(SESSION_COMMAND_AD_HERE)
                 .build();
         Player.Commands playerCommands = new Player.Commands.Builder()
                 .addAllCommands()
@@ -169,6 +173,14 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
                 .setCustomIconResId(JumpButtonIcon.forward(UserPreferences.getFastForwardSecs()))
                 .setDisplayName(context.getString(R.string.fast_forward_label))
                 .build());
+
+        if (PlusSyncSettings.isLinked(context)) {
+            buttons.add(new CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+                    .setSessionCommand(SESSION_COMMAND_AD_HERE)
+                    .setCustomIconResId(R.drawable.ic_notification_ad_here)
+                    .setDisplayName(context.getString(R.string.ad_here_label))
+                    .build());
+        }
 
         AdSkipStateEvent adSkipState = AdSkipper.getState();
         if (adSkipState.state != AdSkipStateEvent.STATE_NONE) {

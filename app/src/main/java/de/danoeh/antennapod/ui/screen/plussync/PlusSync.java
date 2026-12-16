@@ -126,6 +126,7 @@ final class PlusSync {
         }
 
         List<String> wrongKeys = PlusScanSync.addWrong(changes, now);
+        List<String> hintKeys = PlusScanSync.addHints(changes, now);
         boolean fullFetch = PlusSyncSettings.getFetchVersion(context) < 1;
         JSONObject body = new JSONObject();
         body.put("since", fullFetch ? 0 : PlusSyncSettings.getCursor(context));
@@ -141,6 +142,7 @@ final class PlusSync {
             pending.remove(keyOf(changes.getJSONObject(i)));
         }
         AdScans.clearWrong(wrongKeys);
+        AdScans.clearHints(hintKeys);
         List<JSONObject> scans = new ArrayList<>();
         JSONArray incoming = result.optJSONArray("changes");
         for (int i = 0; incoming != null && i < incoming.length(); i++) {

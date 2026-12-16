@@ -1259,6 +1259,8 @@
     <string name="skipped_ad_message">Skipped %1$s ad</string>
     <string name="skipped_intro_message">Skipped %1$s intro</string>
     <string name="skipped_outro_message">Skipped %1$s outro</string>
+    <string name="ad_here_label">Ad here?</string>
+    <string name="ad_here_sent">Thanks. Your server will look for an ad around %1$s.</string>
     <string name="playlist_settings_label">Playlist settings</string>
     <string name="playlist_name_label">Name</string>
     <string name="playlist_feeds_label">Shows that add here</string>
@@ -1270,6 +1272,13 @@
     <string name="plus_scan_totals">%1$d scanned · %2$d waiting · %3$d couldn\'t scan · %4$s used</string>
     <string name="plus_scan_now">Scanning now</string>
     <string name="plus_scan_recent">Recently scanned</string>
+    <string name="plus_scan_worker">Mac mini worker</string>
+    <string name="plus_scan_worker_none">Not linked yet. Link it from Ad scanning in the web player.</string>
+    <string name="plus_scan_worker_totals">%1$d transcribed · %2$d waiting</string>
+    <string name="plus_scan_hints">Ad here? flags</string>
+    <string name="plus_scan_hint_waiting">Waiting for a transcript</string>
+    <string name="plus_scan_hint_found">Ad found</string>
+    <string name="plus_scan_hint_not_found">No ad found there</string>
     <string name="plus_scan_next">Up next</string>
     <string name="plus_scan_failed">Couldn\'t scan</string>
     <string name="plus_scan_turned_on">Turned on</string>

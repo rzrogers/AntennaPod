@@ -367,6 +367,9 @@ public class Media3PlaybackService extends MediaLibraryService {
                             ? AdSkipActionEvent.ACTION_UNDO : AdSkipActionEvent.ACTION_SKIP);
                 }
                 return Futures.immediateFuture(new SessionResult(SessionResult.RESULT_SUCCESS));
+            } else if (customCommand.customAction.equals(SESSION_COMMAND_AD_HERE.customAction)) {
+                EventBus.getDefault().post(new AdSkipActionEvent(AdSkipActionEvent.ACTION_AD_HERE));
+                return Futures.immediateFuture(new SessionResult(SessionResult.RESULT_SUCCESS));
             }
             return super.onCustomCommand(session, controller, customCommand, args);
         }
@@ -1013,7 +1016,9 @@ public class Media3PlaybackService extends MediaLibraryService {
     @Subscribe(threadMode = ThreadMode.MAIN)
     @SuppressWarnings("unused")
     public void onAdSkipAction(AdSkipActionEvent event) {
-        if (adSkipper != null) {
+        if (adSkipper != null && event.action == AdSkipActionEvent.ACTION_AD_HERE) {
+            adSkipper.markAdHere(currentPlayable, exoPlayer != null ? exoPlayer.getCurrentPosition() : 0);
+        } else if (adSkipper != null) {
             adSkipper.onAction(event.action);
         }
     }
