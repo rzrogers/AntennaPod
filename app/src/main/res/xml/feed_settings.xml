@@ -64,6 +64,13 @@
             android:selectable="false"
             android:summary="@string/skipping_note" />
 
+        <SwitchPreferenceCompat
+            android:icon="@drawable/ic_summary"
+            android:key="summaries"
+            android:persistent="false"
+            android:summary="@string/summaries_pref_summary"
+            android:title="@string/summaries_pref_title" />
+
     </PreferenceCategory>
 
     <PreferenceCategory

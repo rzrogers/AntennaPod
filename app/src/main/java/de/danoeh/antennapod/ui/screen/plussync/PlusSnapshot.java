@@ -203,6 +203,9 @@ final class PlusSnapshot {
         json.put("skipEnding", prefs.getFeedSkipEnding());
         json.put("skipAds", AdSkipPreferences.getAdsMode(context, feed.getId()));
         json.put("skipIntros", AdSkipPreferences.getIntrosMode(context, feed.getId()));
+        if (AdSkipPreferences.hasSummariesSetting(context, feed.getId())) {
+            json.put("summaries", AdSkipPreferences.getSummaries(context, feed.getId()) ? 1 : 0);
+        }
         return json;
     }
 

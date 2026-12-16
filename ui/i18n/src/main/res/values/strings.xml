@@ -1298,4 +1298,26 @@
     <string name="plus_scan_step_again">Downloading again to compare</string>
     <string name="plus_scan_step_comparing">Comparing</string>
     <string name="plus_scan_error">Couldn\'t reach your server: %1$s</string>
+    <string name="summaries_pref_title">Catch-up summaries</string>
+    <string name="summaries_pref_summary">The Mac mini writes a summary of each unplayed episode, shown above the show notes, and a catch-up when several are waiting. Needs the AntennaPod+ server.</string>
+    <string name="summary_heading">Summary</string>
+    <string name="summary_covered">What they covered</string>
+    <string name="summary_hosts">The hosts</string>
+    <string name="summary_bits">Bits and in-jokes</string>
+    <string name="summary_new">new this episode</string>
+    <string name="summary_started">started %1$s</string>
+    <string name="show_notes_heading">Show notes</string>
+    <string name="catch_up_title">Catch me up</string>
+    <string name="catch_up_button">Catch me up on %1$d episodes</string>
+    <string name="catch_up_range">%1$d episodes, %2$s to %3$s</string>
+    <string name="catch_up_story">The story so far</string>
+    <string name="catch_up_per_episode">The story so far is still being written, so here is each episode\'s list.</string>
+    <string name="catch_up_new_bits">New bits to know</string>
+    <string name="catch_up_show_bits">The show\'s bits</string>
+    <string name="catch_up_bits_kept">%1$d kept</string>
+    <string name="catch_up_since">since %1$s</string>
+    <string name="catch_up_show_all">Show all %1$d</string>
+    <string name="catch_up_mark">Mark these %1$d played</string>
+    <string name="catch_up_mark_note">Only when you tap it. Same as Mark played on each episode.</string>
+    <string name="catch_up_none">No unplayed episodes with summaries yet.</string>
 </resources>

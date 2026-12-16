@@ -16,6 +16,7 @@ public final class AdSkipPreferences {
     private static final String INTROS_PREFIX = "intros_";
     private static final String PLAYLIST_ADS_PREFIX = "playlist_ads_";
     private static final String PLAYLIST_INTROS_PREFIX = "playlist_intros_";
+    private static final String SUMMARIES_PREFIX = "summaries_";
 
     private AdSkipPreferences() {
     }
@@ -54,6 +55,18 @@ public final class AdSkipPreferences {
 
     public static void setPlaylistMode(Context context, long playlistId, boolean ads, int mode) {
         prefs(context).edit().putInt((ads ? PLAYLIST_ADS_PREFIX : PLAYLIST_INTROS_PREFIX) + playlistId, mode).apply();
+    }
+
+    public static boolean hasSummariesSetting(Context context, long feedId) {
+        return prefs(context).contains(SUMMARIES_PREFIX + feedId);
+    }
+
+    public static boolean getSummaries(Context context, long feedId) {
+        return prefs(context).getBoolean(SUMMARIES_PREFIX + feedId, false);
+    }
+
+    public static void setSummaries(Context context, long feedId, boolean on) {
+        prefs(context).edit().putBoolean(SUMMARIES_PREFIX + feedId, on).apply();
     }
 
     public static int getMode(Context context, long feedId, Iterable<Long> playlistIds, int kind) {

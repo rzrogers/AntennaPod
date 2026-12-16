@@ -205,6 +205,16 @@
             tools:visibility="visible"
             tools:text="Updates disabled" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/butCatchUp"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginVertical="8dp"
+            android:visibility="gone"
+            app:icon="@drawable/ic_summary" />
+
     </LinearLayout>
 
     <LinearLayout

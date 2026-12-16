@@ -41,6 +41,8 @@ import de.danoeh.antennapod.net.download.serviceinterface.FeedUpdateManager;
 import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.database.DBWriter;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
+import de.danoeh.antennapod.ui.screen.plussync.PlusCatchUpActivity;
+import de.danoeh.antennapod.ui.screen.plussync.PlusSummaries;
 import de.danoeh.antennapod.ui.CoverLoader;
 import de.danoeh.antennapod.ui.FeedItemFilterDialog;
 import de.danoeh.antennapod.ui.MenuItemUtils;
@@ -512,6 +514,11 @@ public class FeedItemlistFragment extends Fragment implements AdapterView.OnItem
         }
         viewBinding.header.txtvTitle.setText(feed.getTitle());
         viewBinding.header.txtvAuthor.setText(feed.getAuthor());
+        int backlog = PlusSummaries.isOn(getContext(), feed) && feed.getItems() != null
+                ? PlusSummaries.backlog(getContext(), feed.getItems()).size() : 0;
+        viewBinding.header.butCatchUp.setVisibility(backlog >= 2 ? View.VISIBLE : View.GONE);
+        viewBinding.header.butCatchUp.setText(getString(R.string.catch_up_button, backlog));
+        viewBinding.header.butCatchUp.setOnClickListener(v -> PlusCatchUpActivity.start(getContext(), feed.getId()));
         viewBinding.header.descriptionContainer.setVisibility(View.GONE);
         if (feed.getState() == Feed.STATE_NOT_SUBSCRIBED) {
             viewBinding.header.descriptionContainer.setVisibility(View.VISIBLE);

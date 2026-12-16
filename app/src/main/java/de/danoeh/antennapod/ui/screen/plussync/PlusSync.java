@@ -151,6 +151,8 @@ final class PlusSync {
                 applySetting(change);
             } else if ("scan".equals(change.optString("kind"))) {
                 scans.add(change);
+            } else if ("summary".equals(change.optString("kind")) || "show".equals(change.optString("kind"))) {
+                PlusSummaries.store(context, change);
             } else {
                 String key = keyOf(change);
                 if (key != null) {
@@ -394,6 +396,9 @@ final class PlusSync {
             }
             if (change.has("skipIntros")) {
                 AdSkipPreferences.setIntrosMode(context, feed.getId(), change.optInt("skipIntros"));
+            }
+            if (change.has("summaries")) {
+                AdSkipPreferences.setSummaries(context, feed.getId(), change.optInt("summaries") == 1);
             }
             if (changed) {
                 DBWriter.setFeedPreferences(prefs).get();

@@ -3,11 +3,13 @@ package de.danoeh.antennapod.ui.screen.feed.preferences;
 import android.content.Context;
 
 import androidx.preference.Preference;
+import androidx.preference.SwitchPreferenceCompat;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import de.danoeh.antennapod.R;
 import de.danoeh.antennapod.storage.preferences.AdSkipPreferences;
+import de.danoeh.antennapod.storage.preferences.PlusSyncSettings;
 
 public final class AdSkipFeedPreferences {
     private AdSkipFeedPreferences() {
@@ -32,6 +34,19 @@ public final class AdSkipFeedPreferences {
                         AdSkipPreferences.setIntrosMode(context, feedId, mode);
                         updateSummaries(ads, intros, feedId);
                     });
+            return true;
+        });
+    }
+
+    public static void setupSummaries(SwitchPreferenceCompat summaries, long feedId) {
+        if (summaries == null) {
+            return;
+        }
+        Context context = summaries.getContext();
+        summaries.setVisible(PlusSyncSettings.isLinked(context));
+        summaries.setChecked(AdSkipPreferences.getSummaries(context, feedId));
+        summaries.setOnPreferenceChangeListener((p, value) -> {
+            AdSkipPreferences.setSummaries(context, feedId, (Boolean) value);
             return true;
         });
     }
