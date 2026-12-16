@@ -90,19 +90,6 @@
             tools:text="Skip ad · 1:30"
             tools:visibility="visible" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/butAdHere"
-            style="?attr/materialButtonOutlinedStyle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_alignBottom="@id/pager"
-            android:layout_alignParentStart="true"
-            android:layout_marginStart="16dp"
-            android:layout_marginBottom="12dp"
-            android:text="@string/ad_here_label"
-            android:visibility="gone"
-            app:icon="@drawable/ic_flag_ad_here"
-            tools:visibility="visible" />
 
         <LinearLayout
             android:id="@+id/playtime_layout"
@@ -304,6 +291,22 @@
                     android:scaleType="fitCenter"
                     app:srcCompat="@drawable/ic_skip_48dp"
                     tools:srcCompat="@drawable/ic_skip_48dp" />
+
+                <ImageButton
+                    android:id="@+id/butAdHere"
+                    android:layout_width="@dimen/audioplayer_playercontrols_length"
+                    android:layout_height="@dimen/audioplayer_playercontrols_length"
+                    android:padding="10dp"
+                    android:layout_centerVertical="true"
+                    android:layout_toEndOf="@id/butSkip"
+                    android:layout_toRightOf="@id/butSkip"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/ad_here_label"
+                    android:scaleType="fitCenter"
+                    android:visibility="gone"
+                    app:tint="?attr/action_icon_color"
+                    app:srcCompat="@drawable/ic_flag_ad_here"
+                    tools:visibility="visible" />
 
             </RelativeLayout>
 

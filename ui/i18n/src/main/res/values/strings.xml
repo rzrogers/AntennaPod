@@ -1275,6 +1275,15 @@
     <string name="plus_scan_worker">Mac mini worker</string>
     <string name="plus_scan_worker_none">Not linked yet. Link it from Ad scanning in the web player.</string>
     <string name="plus_scan_worker_totals">%1$d transcribed · %2$d waiting</string>
+    <string name="plus_scan_transcribing">Transcribing now</string>
+    <string name="plus_scan_transcribing_left">Transcribing now, done %1$s</string>
+    <string name="plus_scan_transcripts_left">All %1$d transcripts done %2$s</string>
+    <string name="plus_scan_summaries">Summaries: %1$d written · %2$d waiting</string>
+    <string name="plus_scan_summaries_left">Summaries done %1$s, after the transcripts</string>
+    <string name="plus_scan_left">in about %1$s (around %2$s)</string>
+    <string name="plus_scan_left_minutes">%1$d min</string>
+    <string name="plus_scan_left_hours">%1$d h %2$d min</string>
+    <string name="plus_scan_left_soon">any minute now</string>
     <string name="plus_scan_hints">Ad here? flags</string>
     <string name="plus_scan_hint_waiting">Waiting for a transcript</string>
     <string name="plus_scan_hint_found">Ad found</string>

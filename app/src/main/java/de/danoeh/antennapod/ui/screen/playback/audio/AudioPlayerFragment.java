@@ -151,7 +151,7 @@ public class AudioPlayerFragment extends Fragment implements
         butSkipAd.setOnClickListener(v -> EventBus.getDefault().post(new AdSkipActionEvent(
                 adSkipState.state == AdSkipStateEvent.STATE_UNDO
                         ? AdSkipActionEvent.ACTION_UNDO : AdSkipActionEvent.ACTION_SKIP)));
-        Button butAdHere = root.findViewById(R.id.butAdHere);
+        View butAdHere = root.findViewById(R.id.butAdHere);
         butAdHere.setVisibility(PlusSyncSettings.isLinked(requireContext()) ? View.VISIBLE : View.GONE);
         butAdHere.setOnClickListener(v -> EventBus.getDefault().post(
                 new AdSkipActionEvent(AdSkipActionEvent.ACTION_AD_HERE)));

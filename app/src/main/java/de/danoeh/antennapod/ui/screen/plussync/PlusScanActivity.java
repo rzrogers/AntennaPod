@@ -7,6 +7,7 @@ import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.format.DateFormat;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.MenuItem;
@@ -22,6 +23,7 @@ import androidx.annotation.Nullable;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.Date;
 import java.util.Locale;
 
 import de.danoeh.antennapod.R;
@@ -108,6 +110,17 @@ public class PlusScanActivity extends ToolbarActivity {
                 });
     }
 
+    private String left(long at) {
+        long minutes = Math.max(0, Math.round((at - System.currentTimeMillis()) / 60000.0));
+        String time = DateFormat.getTimeFormat(this).format(new Date(at));
+        if (minutes < 1) {
+            return getString(R.string.plus_scan_left_soon);
+        }
+        String span = minutes >= 60 ? getString(R.string.plus_scan_left_hours, minutes / 60, minutes % 60)
+                : getString(R.string.plus_scan_left_minutes, minutes);
+        return getString(R.string.plus_scan_left, span, time);
+    }
+
     private void retry(long episodeId) {
         String server = PlusSyncSettings.getServer(this);
         String token = PlusSyncSettings.getToken(this);
@@ -140,6 +153,27 @@ public class PlusScanActivity extends ToolbarActivity {
             } else {
                 addText(getString(R.string.plus_scan_worker_totals, transcripts.optInt("done"),
                         transcripts.optInt("waiting")), false);
+                JSONObject estimate = transcripts.optJSONObject("estimate");
+                JSONObject now = transcripts.optJSONObject("current");
+                if (now != null) {
+                    addText(now.optString("title"), true);
+                    addText(estimate != null && !estimate.isNull("currentDoneAt")
+                            ? getString(R.string.plus_scan_transcribing_left, left(estimate.optLong("currentDoneAt")))
+                            : getString(R.string.plus_scan_transcribing), false);
+                }
+                if (estimate != null && estimate.optInt("backlogCount") > 0) {
+                    addText(getString(R.string.plus_scan_transcripts_left, estimate.optInt("backlogCount"),
+                            left(estimate.optLong("backlogDoneAt"))), false);
+                }
+                JSONObject summaries = transcripts.optJSONObject("summaryEstimate");
+                if (transcripts.optInt("shows") > 0) {
+                    addText(getString(R.string.plus_scan_summaries, transcripts.optInt("summaries"),
+                            transcripts.optInt("summariesWaiting")), false);
+                }
+                if (summaries != null && summaries.optInt("backlogCount") > 0) {
+                    addText(getString(R.string.plus_scan_summaries_left, left(summaries.optLong("backlogDoneAt"))),
+                            false);
+                }
             }
             JSONArray hints = transcripts.optJSONArray("hints");
             if (hints != null && hints.length() > 0) {
