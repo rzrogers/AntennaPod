@@ -34,6 +34,8 @@ import de.danoeh.antennapod.storage.database.DBWriter;
 import de.danoeh.antennapod.storage.database.FeedDatabaseWriter;
 import de.danoeh.antennapod.storage.database.PlaylistDB;
 import de.danoeh.antennapod.net.download.serviceinterface.FeedUpdateManager;
+import de.danoeh.antennapod.storage.preferences.AdScans;
+import de.danoeh.antennapod.storage.preferences.AdSkipPreferences;
 import de.danoeh.antennapod.storage.preferences.PlusSyncSettings;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
 
@@ -123,6 +125,7 @@ final class PlusSync {
             changes.put(change);
         }
 
+        List<String> wrongKeys = PlusScanSync.addWrong(changes, now);
         boolean fullFetch = PlusSyncSettings.getFetchVersion(context) < 1;
         JSONObject body = new JSONObject();
         body.put("since", fullFetch ? 0 : PlusSyncSettings.getCursor(context));
@@ -137,11 +140,15 @@ final class PlusSync {
         for (int i = 0; i < changes.length(); i++) {
             pending.remove(keyOf(changes.getJSONObject(i)));
         }
+        AdScans.clearWrong(wrongKeys);
+        List<JSONObject> scans = new ArrayList<>();
         JSONArray incoming = result.optJSONArray("changes");
         for (int i = 0; incoming != null && i < incoming.length(); i++) {
             JSONObject change = incoming.getJSONObject(i);
             if ("settings".equals(change.optString("kind"))) {
                 applySetting(change);
+            } else if ("scan".equals(change.optString("kind"))) {
+                scans.add(change);
             } else {
                 String key = keyOf(change);
                 if (key != null) {
@@ -151,6 +158,9 @@ final class PlusSync {
             }
         }
         Set<String> touched = applyPending(context, pending, now);
+        if (!scans.isEmpty()) {
+            PlusScanSync.apply(context, new Lookup(context), scans);
+        }
 
         Map<String, String> newBaseline = toStrings(state);
         if (!touched.isEmpty() || incoming != null && incoming.length() > 0) {
@@ -371,6 +381,12 @@ final class PlusSync {
                 prefs.setFeedSkipEnding(change.optInt("skipEnding"));
                 changed = true;
             }
+            if (change.has("skipAds")) {
+                AdSkipPreferences.setAdsMode(context, feed.getId(), change.optInt("skipAds"));
+            }
+            if (change.has("skipIntros")) {
+                AdSkipPreferences.setIntrosMode(context, feed.getId(), change.optInt("skipIntros"));
+            }
             if (changed) {
                 DBWriter.setFeedPreferences(prefs).get();
             }
@@ -427,7 +443,7 @@ final class PlusSync {
         }
     }
 
-    private static class Lookup {
+    static class Lookup {
         final Map<String, Feed> feedsByUrl = new HashMap<>();
         final Map<Long, List<FeedItem>> itemsByFeed = new HashMap<>();
         final Map<String, Long> playlistIds = new HashMap<>();

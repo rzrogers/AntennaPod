@@ -15,6 +15,7 @@ import de.danoeh.antennapod.event.MessageEvent;
 import de.danoeh.antennapod.model.feed.Chapter;
 import de.danoeh.antennapod.model.feed.FeedMedia;
 import de.danoeh.antennapod.playback.service.R;
+import de.danoeh.antennapod.storage.preferences.AdScans;
 import de.danoeh.antennapod.storage.preferences.AdSkipPreferences;
 import org.greenrobot.eventbus.EventBus;
 
@@ -41,11 +42,17 @@ public class AdSkipper {
         public final long start;
         public final long end;
         public final int kind;
+        public final String scanKey;
 
         Range(long start, long end, int kind) {
+            this(start, end, kind, null);
+        }
+
+        Range(long start, long end, int kind, String scanKey) {
             this.start = start;
             this.end = end;
             this.kind = kind;
+            this.scanKey = scanKey;
         }
     }
 
@@ -121,6 +128,9 @@ public class AdSkipper {
         } else if (action == AdSkipActionEvent.ACTION_UNDO && current.state == AdSkipStateEvent.STATE_UNDO) {
             setState(null, AdSkipStateEvent.STATE_NONE);
             host.seekTo(range.start);
+            if (range.scanKey != null) {
+                AdScans.addWrong(range.scanKey, range.start, range.end);
+            }
         }
     }
 
@@ -166,8 +176,18 @@ public class AdSkipper {
 
     public static List<Range> getRanges(FeedMedia media, long duration) {
         List<Range> ranges = new ArrayList<>();
+        if (duration <= 0) {
+            return ranges;
+        }
+        String scanKey = AdScans.keyOf(media.getItem());
+        AdScans.Scan scan = AdScans.get(scanKey);
+        if (AdScans.matches(scan, duration)) {
+            for (AdScans.Range range : scan.ranges) {
+                ranges.add(new Range(range.start, Math.min(range.end, duration), range.kind, scanKey));
+            }
+        }
         List<Chapter> chapters = media.getChapters();
-        if (chapters == null || duration <= 0) {
+        if (chapters == null) {
             return ranges;
         }
         for (int i = 0; i < chapters.size(); i++) {

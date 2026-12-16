@@ -4,6 +4,7 @@ import android.util.Log;
 import android.webkit.URLUtil;
 import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.model.feed.FeedMedia;
+import de.danoeh.antennapod.storage.preferences.AdScans;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import org.apache.commons.io.FilenameUtils;
 
@@ -53,6 +54,12 @@ public class DownloadRequestCreator {
         String password = (media.getItem().getFeed().getPreferences() != null)
                 ? media.getItem().getFeed().getPreferences().getPassword() : null;
 
+        String scanned = AdScans.downloadUrl(media);
+        if (scanned != null) {
+            DownloadRequestBuilder builder = new DownloadRequestBuilder(dest.toString(), media);
+            builder.setSource(scanned);
+            return builder;
+        }
         return new DownloadRequestBuilder(dest.toString(), media)
                 .withAuthentication(username, password);
     }

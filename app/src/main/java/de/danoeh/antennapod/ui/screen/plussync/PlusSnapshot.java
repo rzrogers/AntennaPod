@@ -18,6 +18,7 @@ import de.danoeh.antennapod.model.feed.PlaylistSpeedTier;
 import de.danoeh.antennapod.model.feed.SortOrder;
 import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.database.PlaylistDB;
+import de.danoeh.antennapod.storage.preferences.AdSkipPreferences;
 import de.danoeh.antennapod.storage.preferences.PlusSyncSettings;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import org.json.JSONArray;
@@ -196,6 +197,8 @@ final class PlusSnapshot {
         json.put("speed", speed == FeedPreferences.SPEED_USE_GLOBAL || speed <= 0 ? JSONObject.NULL : round(speed));
         json.put("skipIntro", prefs.getFeedSkipIntro());
         json.put("skipEnding", prefs.getFeedSkipEnding());
+        json.put("skipAds", AdSkipPreferences.getAdsMode(context, feed.getId()));
+        json.put("skipIntros", AdSkipPreferences.getIntrosMode(context, feed.getId()));
         return json;
     }
 

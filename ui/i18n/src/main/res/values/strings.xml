@@ -1247,7 +1247,7 @@
     <string name="skip_intros_auto_summary">Auto: jump over intros and outros, with Undo</string>
     <string name="skip_mode_ask_explained">Show a skip button while it plays, in the app, the notification and the car.</string>
     <string name="skip_mode_auto_explained">Jump over it by itself, with Undo for a few seconds.</string>
-    <string name="skipping_note">Ads are found from chapters marked as ads, and later by your AntennaPod+ server.</string>
+    <string name="skipping_note">Ads are found from chapters marked as ads and by your AntennaPod+ server, which scans this show&apos;s episodes. Once an episode is scanned, it downloads from your server.</string>
     <string name="skip_ad_label">Skip ad</string>
     <string name="skip_intro_outro_label">Skip intro</string>
     <string name="skip_outro_label">Skip outro</string>
