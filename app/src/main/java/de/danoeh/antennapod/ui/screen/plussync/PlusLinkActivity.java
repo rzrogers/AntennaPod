@@ -40,6 +40,7 @@ public class PlusLinkActivity extends ToolbarActivity {
         viewBinding.copyUpButton.setOnClickListener(v -> copyUp());
         viewBinding.unlinkButton.setOnClickListener(v -> unlink());
         viewBinding.syncNowButton.setOnClickListener(v -> syncNow());
+        viewBinding.scanButton.setOnClickListener(v -> startActivity(new Intent(this, PlusScanActivity.class)));
         fillFromIntent(getIntent());
         updateScreen();
     }

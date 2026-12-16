@@ -15,6 +15,7 @@ import de.danoeh.antennapod.event.MessageEvent;
 import de.danoeh.antennapod.model.feed.Chapter;
 import de.danoeh.antennapod.model.feed.FeedMedia;
 import de.danoeh.antennapod.playback.service.R;
+import de.danoeh.antennapod.storage.database.PlaylistDB;
 import de.danoeh.antennapod.storage.preferences.AdScans;
 import de.danoeh.antennapod.storage.preferences.AdSkipPreferences;
 import org.greenrobot.eventbus.EventBus;
@@ -61,6 +62,7 @@ public class AdSkipper {
     private final Context context;
     private final Host host;
     private long mediaId = -1;
+    private Set<Long> playlistIds;
     private final Set<Long> ignored = new HashSet<>();
     private Range activeRange;
     private long undoUntil;
@@ -97,7 +99,11 @@ public class AdSkipper {
             return;
         }
         long feedId = media.getItem() != null ? media.getItem().getFeedId() : 0;
-        int mode = AdSkipPreferences.getMode(context, feedId, range.kind);
+        if (playlistIds == null) {
+            playlistIds = media.getItem() != null ? PlaylistDB.getItemPlaylistIds(media.getItem().getId())
+                    : new HashSet<>();
+        }
+        int mode = AdSkipPreferences.getMode(context, feedId, playlistIds, range.kind);
         if (mode == AdSkipPreferences.MODE_AUTO) {
             ignored.add(range.start);
             host.seekTo(range.end);
@@ -136,6 +142,7 @@ public class AdSkipper {
 
     public void reset() {
         mediaId = -1;
+        playlistIds = null;
         ignored.clear();
         if (current.state != AdSkipStateEvent.STATE_NONE) {
             setState(null, AdSkipStateEvent.STATE_NONE);

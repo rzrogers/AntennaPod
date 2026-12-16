@@ -35,6 +35,7 @@ import de.danoeh.antennapod.model.feed.Playlist;
 import de.danoeh.antennapod.model.feed.PlaylistSpeedTier;
 import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.database.PlaylistDB;
+import de.danoeh.antennapod.storage.preferences.AdSkipPreferences;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.disposables.Disposable;
@@ -139,6 +140,12 @@ public class PlaylistSettingsFragment extends Fragment {
                 v -> PlaylistDialogs.showAutoDownload(context, playlistId, playlist.getAutoDownload()));
         addRow(getString(R.string.playlist_speed_label), speedSummary(content.tiers),
                 v -> PlaylistSpeedDialog.show(context, playlist));
+        addRow(getString(R.string.skip_ads_pref_title),
+                skipModeName(AdSkipPreferences.getPlaylistMode(context, playlistId, true)),
+                v -> showSkipDialog(true));
+        addRow(getString(R.string.skip_intros_pref_title),
+                skipModeName(AdSkipPreferences.getPlaylistMode(context, playlistId, false)),
+                v -> showSkipDialog(false));
         addRow(getString(R.string.playlist_feeds_label), feedsSummary(content.feeds, content.feedIds),
                 v -> showFeedsDialog(content.feeds, content.feedIds));
         View delete = addRow(getString(R.string.delete_playlist_label), null,
@@ -163,6 +170,30 @@ public class PlaylistSettingsFragment extends Fragment {
         row.setOnClickListener(onClick);
         rows.addView(row);
         return row;
+    }
+
+    private String skipModeName(int mode) {
+        if (mode == AdSkipPreferences.MODE_AUTO) {
+            return getString(R.string.skip_mode_auto);
+        } else if (mode == AdSkipPreferences.MODE_ASK) {
+            return getString(R.string.skip_mode_ask);
+        }
+        return getString(R.string.skip_mode_off);
+    }
+
+    private void showSkipDialog(boolean ads) {
+        String[] names = {getString(R.string.skip_mode_off), getString(R.string.skip_mode_ask),
+                getString(R.string.skip_mode_auto)};
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(ads ? R.string.skip_ads_pref_title : R.string.skip_intros_pref_title)
+                .setSingleChoiceItems(names, AdSkipPreferences.getPlaylistMode(requireContext(), playlistId, ads),
+                        (dialog, which) -> {
+                            AdSkipPreferences.setPlaylistMode(requireContext(), playlistId, ads, which);
+                            dialog.dismiss();
+                            load();
+                        })
+                .setNegativeButton(R.string.cancel_label, null)
+                .show();
     }
 
     private String addLocationName(int location) {

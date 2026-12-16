@@ -14,6 +14,8 @@ public final class AdSkipPreferences {
     private static final String PREF_NAME = "antennapod_plus_ad_skip";
     private static final String ADS_PREFIX = "ads_";
     private static final String INTROS_PREFIX = "intros_";
+    private static final String PLAYLIST_ADS_PREFIX = "playlist_ads_";
+    private static final String PLAYLIST_INTROS_PREFIX = "playlist_intros_";
 
     private AdSkipPreferences() {
     }
@@ -44,5 +46,21 @@ public final class AdSkipPreferences {
 
     public static int getMode(Context context, long feedId, int kind) {
         return kind == KIND_AD ? getAdsMode(context, feedId) : getIntrosMode(context, feedId);
+    }
+
+    public static int getPlaylistMode(Context context, long playlistId, boolean ads) {
+        return prefs(context).getInt((ads ? PLAYLIST_ADS_PREFIX : PLAYLIST_INTROS_PREFIX) + playlistId, MODE_OFF);
+    }
+
+    public static void setPlaylistMode(Context context, long playlistId, boolean ads, int mode) {
+        prefs(context).edit().putInt((ads ? PLAYLIST_ADS_PREFIX : PLAYLIST_INTROS_PREFIX) + playlistId, mode).apply();
+    }
+
+    public static int getMode(Context context, long feedId, Iterable<Long> playlistIds, int kind) {
+        int mode = getMode(context, feedId, kind);
+        for (Long playlistId : playlistIds) {
+            mode = Math.max(mode, getPlaylistMode(context, playlistId, kind == KIND_AD));
+        }
+        return mode;
     }
 }

@@ -648,6 +648,21 @@ public final class PlaylistDB {
         }
     }
 
+    public static synchronized Set<Long> getItemPlaylistIds(long itemId) {
+        Set<Long> ids = new HashSet<>();
+        try (Cursor cursor = db().rawQuery("SELECT " + KEY_PLAYLIST + " FROM " + TABLE_NAME_PLAYLIST_ITEMS + " WHERE "
+                + KEY_FEEDITEM + "=?", new String[]{String.valueOf(itemId)})) {
+            while (cursor.moveToNext()) {
+                ids.add(cursor.getLong(0));
+            }
+        }
+        Playlist loaded = getLoadedPlaylist();
+        if (loaded != null && DBReader.getQueueIDList().contains(itemId)) {
+            ids.add(loaded.getId());
+        }
+        return ids;
+    }
+
     public static synchronized boolean containsItem(long playlistId, long itemId) {
         try (Cursor cursor = db().rawQuery("SELECT 1 FROM " + TABLE_NAME_PLAYLIST_ITEMS + " WHERE "
                 + KEY_PLAYLIST + "=? AND " + KEY_FEEDITEM + "=? LIMIT 1",

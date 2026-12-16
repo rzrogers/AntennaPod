@@ -1265,4 +1265,28 @@
     <string name="playlist_feeds_dialog_title">Shows that add new episodes here</string>
     <string name="playlist_speed_off">Off</string>
     <string name="playlist_speed_tier_summary">Over %1$d h: %2$s×</string>
+    <string name="plus_scan_title">Ad scanning</string>
+    <string name="plus_scan_intro">Your AntennaPod+ server downloads and scans episodes of shows and playlists with Skip ads or Skip intros on: the queue first, then playlists, then each show\'s 3 newest.</string>
+    <string name="plus_scan_totals">%1$d scanned · %2$d waiting · %3$d couldn\'t scan · %4$s used</string>
+    <string name="plus_scan_now">Scanning now</string>
+    <string name="plus_scan_recent">Recently scanned</string>
+    <string name="plus_scan_next">Up next</string>
+    <string name="plus_scan_failed">Couldn\'t scan</string>
+    <string name="plus_scan_turned_on">Turned on</string>
+    <string name="plus_scan_retry">Try again</string>
+    <string name="plus_scan_none_yet">Nothing yet.</string>
+    <string name="plus_scan_none_on">No show or playlist has skipping on yet.</string>
+    <string name="plus_scan_more">and %1$d more</string>
+    <string name="plus_scan_found_none">Nothing found yet. Scanning more episodes of the show helps find its intro and repeated ads.</string>
+    <plurals name="plus_scan_ads_found">
+        <item quantity="one">%1$d ad · %2$s</item>
+        <item quantity="other">%1$d ads · %2$s</item>
+    </plurals>
+    <string name="plus_scan_intro_found">Intro %1$s</string>
+    <string name="plus_scan_outro_found">Outro %1$s</string>
+    <string name="plus_scan_modes">Ads: %1$s · Intros: %2$s</string>
+    <string name="plus_scan_step_downloading">Downloading</string>
+    <string name="plus_scan_step_again">Downloading again to compare</string>
+    <string name="plus_scan_step_comparing">Comparing</string>
+    <string name="plus_scan_error">Couldn\'t reach your server: %1$s</string>
 </resources>

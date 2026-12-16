@@ -138,6 +138,8 @@ final class PlusSnapshot {
                 speeds.put(speed);
             }
             entry.put("speedTiers", speeds);
+            entry.put("skipAds", AdSkipPreferences.getPlaylistMode(context, playlist.getId(), true));
+            entry.put("skipIntros", AdSkipPreferences.getPlaylistMode(context, playlist.getId(), false));
             entry.put("items", refs(PlaylistDB.getItems(playlist.getId()), feedUrls));
             state.put("playlist" + SEP + uuid, entry);
         }

@@ -143,6 +143,11 @@
         </activity>
 
         <activity
+            android:name=".ui.screen.plussync.PlusScanActivity"
+            android:label="@string/plus_scan_title"
+            android:exported="false" />
+
+        <activity
             android:name=".ui.screen.plussync.PlusLinkActivity"
             android:label="@string/plus_link_title"
             android:launchMode="singleTop"

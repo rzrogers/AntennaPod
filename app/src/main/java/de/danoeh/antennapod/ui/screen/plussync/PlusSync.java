@@ -311,6 +311,12 @@ final class PlusSync {
             PlusSyncSettings.setPlaylistUuid(context, id, uuid);
             lookup.playlistIds.put(uuid, id);
         }
+        if (change.has("skipAds")) {
+            AdSkipPreferences.setPlaylistMode(context, id, true, change.optInt("skipAds"));
+        }
+        if (change.has("skipIntros")) {
+            AdSkipPreferences.setPlaylistMode(context, id, false, change.optInt("skipIntros"));
+        }
         return true;
     }
 
