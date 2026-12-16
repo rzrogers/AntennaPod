@@ -162,6 +162,8 @@ final class PlusSnapshot {
         putSetting(state, "skipForward", UserPreferences.getFastForwardSecs());
         putSetting(state, "enqueueLocation", enqueueLocation(UserPreferences.getEnqueueLocation()));
         putSetting(state, "smartMarkAsPlayedSecs", UserPreferences.getSmartMarkAsPlayedSecs());
+        putSetting(state, "episodeCleanup", UserPreferences.getEpisodeCleanupValue());
+        putSetting(state, "keepFavorites", UserPreferences.shouldFavoriteKeepEpisode());
         return state;
     }
 
