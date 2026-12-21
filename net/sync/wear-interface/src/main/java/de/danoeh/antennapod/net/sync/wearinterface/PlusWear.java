@@ -52,6 +52,17 @@ public final class PlusWear {
     public static final String WATCH_PLANS_DONE = "/plus_watch_plans_done";
     public static final String WATCH_RECORD = "/plus_watch_record";
     public static final String WATCH_RECORD_DONE = "/plus_watch_record_done";
+    public static final String WATCH_APP_VERSION = "/plus_watch_app_version";
+    public static final String WATCH_APP_OFFER = "/plus_watch_app_offer";
+    public static final String WATCH_APP_CANCEL = "/plus_watch_app_cancel";
+    public static final String WATCH_APP_STATUS = "/plus_watch_app_status";
+    public static final String WATCH_APP_CHANNEL = "/plus_watch_app_file";
+    public static final String APP_STATE_RECEIVING = "receiving";
+    public static final String APP_STATE_INSTALLING = "installing";
+    public static final String APP_STATE_CONFIRM = "confirm";
+    public static final String APP_STATE_PERMISSION = "permission";
+    public static final String APP_STATE_BUSY = "busy";
+    public static final String APP_STATE_FAILED = "failed";
     public static final int OUTPUT_SPEAKER = 0;
     public static final int OUTPUT_WIRED = 1;
     public static final int OUTPUT_BLUETOOTH = 2;

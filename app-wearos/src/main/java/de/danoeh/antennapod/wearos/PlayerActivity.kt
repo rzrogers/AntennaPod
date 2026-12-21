@@ -98,6 +98,7 @@ import de.danoeh.antennapod.wearos.sync.PlusPlayerRepository
 import de.danoeh.antennapod.wearos.sync.WatchDownloads
 import de.danoeh.antennapod.wearos.sync.WatchPlayback
 import de.danoeh.antennapod.wearos.sync.PlusWearRepository
+import de.danoeh.antennapod.wearos.sync.WatchUpdate
 import de.danoeh.antennapod.wearos.sync.WearMessageSender
 import kotlin.math.abs
 import kotlinx.coroutines.delay
@@ -107,6 +108,9 @@ import kotlinx.coroutines.launch
 class PlayerActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null && WatchUpdate.isStaged(this)) {
+            startActivity(Intent(this, WatchUpdateActivity::class.java))
+        }
         setContent {
             MaterialTheme(colorScheme = dynamicColorScheme(this) ?: MaterialTheme.colorScheme) {
                 PlayerScreen(

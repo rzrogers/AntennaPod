@@ -1205,6 +1205,33 @@
     <string name="plus_wear_phone_not_connected" tools:ignore="UnusedResources">Phone not connected</string>
     <string name="plus_wear_on_watch" tools:ignore="UnusedResources">%1$s on watch</string>
     <string name="plus_wear_not_on_watch" tools:ignore="UnusedResources">Not on watch</string>
+    <string name="plus_wear_update_ready" tools:ignore="UnusedResources">Update ready</string>
+    <string name="plus_wear_update_ready_text" tools:ignore="UnusedResources">Build %1$d came from your phone.</string>
+    <string name="plus_wear_update_install" tools:ignore="UnusedResources">Install</string>
+    <string name="plus_wear_update_installing" tools:ignore="UnusedResources">Installing…</string>
+    <string name="plus_wear_update_allow" tools:ignore="UnusedResources">Allow updates</string>
+    <string name="plus_wear_update_allow_text" tools:ignore="UnusedResources">Turn on Install unknown apps on the next screen, then come back.</string>
+    <string name="plus_wear_update_open_settings" tools:ignore="UnusedResources">Open settings</string>
+    <string name="plus_watch_app_title">Watch app</string>
+    <string name="plus_watch_app_summary">Update the app on your watch from this phone</string>
+    <string name="plus_watch_app_summary_ready">Update ready for your %1$s</string>
+    <string name="plus_watch_app_checking" tools:ignore="UnusedResources">Checking your watch…</string>
+    <string name="plus_watch_app_no_watch" tools:ignore="UnusedResources">No watch is connected. Bring it near the phone and try again.</string>
+    <string name="plus_watch_app_no_answer" tools:ignore="UnusedResources">The watch app didn\'t answer. Open AntennaPod+ on the watch and try again. If the watch app is from before build %1$d, it has to be installed by hand one last time.</string>
+    <string name="plus_watch_app_up_to_date" tools:ignore="UnusedResources">Your %1$s is up to date (build %2$d).</string>
+    <string name="plus_watch_app_update_title" tools:ignore="UnusedResources">Update watch app?</string>
+    <string name="plus_watch_app_update_text" tools:ignore="UnusedResources">Your %1$s has build %2$d. This phone app brings build %3$d. Watch downloads and settings are kept.</string>
+    <string name="plus_watch_app_later" tools:ignore="UnusedResources">Later</string>
+    <string name="plus_watch_app_update" tools:ignore="UnusedResources">Update</string>
+    <string name="plus_watch_app_updating_title" tools:ignore="UnusedResources">Updating watch app</string>
+    <string name="plus_watch_app_sending" tools:ignore="UnusedResources">Sending to %1$s · %2$d%%</string>
+    <string name="plus_watch_app_installing" tools:ignore="UnusedResources">Installing on %1$s…</string>
+    <string name="plus_watch_app_confirm" tools:ignore="UnusedResources">Tap Install on the watch to finish. If you don\'t see it, open AntennaPod+ on the watch.</string>
+    <string name="plus_watch_app_permission" tools:ignore="UnusedResources">The watch needs your permission first. Tap Open settings on the watch and turn on Install unknown apps. If you don\'t see it, open AntennaPod+ on the watch.</string>
+    <string name="plus_watch_app_busy" tools:ignore="UnusedResources">The watch is playing the episode itself. On the watch, open Output and choose Phone, then try again.</string>
+    <string name="plus_watch_app_failed" tools:ignore="UnusedResources">The watch app wasn\'t updated. The old one still works. Keep the watch near the phone and try again.</string>
+    <string name="plus_watch_app_done_title" tools:ignore="UnusedResources">Watch app updated</string>
+    <string name="plus_watch_app_done" tools:ignore="UnusedResources">Your %1$s now has build %2$d.</string>
     <string name="plus_sync_title">AntennaPod+ server</string>
     <string name="plus_sync_not_linked">Not linked yet. Your own server: playlists, queue, history, positions and settings.</string>
     <string name="plus_link_title">Link this phone</string>

@@ -16,6 +16,7 @@ android {
         targetSdk 36
         versionCode Integer.parseInt((project.findProperty("plusBuildNumber") ?: "1").toString())
         versionName "1.0"
+        buildConfigField "String", "PLUS_WATCH_CODE", "\"${project.findProperty("plusWatchCode") ?: ""}\""
     }
 
     signingConfigs {

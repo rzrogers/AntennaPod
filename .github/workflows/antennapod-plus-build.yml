@@ -40,12 +40,7 @@ jobs:
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          ./gradlew :app:assemblePlayRelease :app-wearos:assemblePlayRelease \
-            -PreleaseStoreFile="$RUNNER_TEMP/antennapod-plus.jks" \
-            -PreleaseStorePassword="$KEYSTORE_PASSWORD" \
-            -PreleaseKeyAlias=antennapodplus \
-            -PreleaseKeyPassword="$KEYSTORE_PASSWORD" \
-            -PplusBuildNumber=${{ github.run_number }}
+          scripts/plus-release-build.sh "$RUNNER_TEMP/antennapod-plus.jks" "$KEYSTORE_PASSWORD" ${{ github.run_number }}
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -59,7 +54,7 @@ jobs:
           gh release create "build-${{ github.run_number }}" "$NAME" "$WATCH_NAME" \
             --target "${{ github.sha }}" \
             --title "AntennaPod+ build ${{ github.run_number }}" \
-            --notes "Built from commit ${{ github.sha }} on the playlists branch. Export your database in AntennaPod+ before installing. The watch file is installed onto the watch separately."
+            --notes "Built from commit ${{ github.sha }} on the playlists branch. Export your database in AntennaPod+ before installing. The phone file carries the watch app: update the watch from Settings, Watch app. The watch file is only needed to install it by hand."
       - name: Remove signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/antennapod-plus.jks"

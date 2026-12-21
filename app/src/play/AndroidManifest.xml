@@ -6,6 +6,25 @@
             android:name="com.google.android.gms.version"
             android:value="@integer/google_play_services_version" />
 
+        <activity
+            android:name=".PlusWatchUpdateActivity"
+            android:label="@string/plus_watch_app_title"
+            android:theme="@style/Theme.AntennaPod.Light.Translucent"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="de.danoeh.antennapod.intents.PLUS_WATCH_APP" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name=".PlusWatchCheckReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="de.danoeh.antennapod.intents.PLUS_WATCH_CHECK" />
+            </intent-filter>
+        </receiver>
+
         <service
             android:name=".WearListenerService"
             android:exported="true">

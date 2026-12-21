@@ -18,6 +18,7 @@ import de.danoeh.antennapod.ui.preferences.screen.AnimatedPreferenceFragment;
 import de.danoeh.antennapod.ui.preferences.screen.ParentalControlDialog;
 import de.danoeh.antennapod.ui.preferences.screen.about.AboutFragment;
 import de.danoeh.antennapod.ui.preferences.screen.bugreport.BugReportFragment;
+import de.danoeh.antennapod.ui.screen.plussync.PlusWatchApp;
 
 
 public class MainPreferencesFragment extends AnimatedPreferenceFragment {
@@ -35,6 +36,7 @@ public class MainPreferencesFragment extends AnimatedPreferenceFragment {
     private static final String PREF_NOTIFICATION = "notifications";
     private static final String PREF_CONTRIBUTE = "prefContribute";
     private static final String PREF_SCREEN_PARENTAL_CONTROL = "prefScreenParentalControl";
+    private static final String PREF_PLUS_WATCH_APP = "prefPlusWatchApp";
 
     @Override
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
@@ -74,6 +76,9 @@ public class MainPreferencesFragment extends AnimatedPreferenceFragment {
     public void onStart() {
         super.onStart();
         ((PreferenceActivity) getActivity()).getSupportActionBar().setTitle(R.string.settings_label);
+        Preference watchApp = findPreference(PREF_PLUS_WATCH_APP);
+        watchApp.setVisible(PlusWatchApp.isAvailable(requireContext()));
+        watchApp.setSummary(PlusWatchApp.getSummary(requireContext()));
     }
 
     private void setupMainScreen() {
@@ -95,6 +100,10 @@ public class MainPreferencesFragment extends AnimatedPreferenceFragment {
         });
         findPreference(PREF_SCREEN_IMPORT_EXPORT).setOnPreferenceClickListener(preference -> {
             ((PreferenceActivity) getActivity()).openScreen(R.xml.preferences_import_export);
+            return true;
+        });
+        findPreference(PREF_PLUS_WATCH_APP).setOnPreferenceClickListener(preference -> {
+            PlusWatchApp.open(requireContext());
             return true;
         });
         findPreference(PREF_NOTIFICATION).setOnPreferenceClickListener(preference -> {

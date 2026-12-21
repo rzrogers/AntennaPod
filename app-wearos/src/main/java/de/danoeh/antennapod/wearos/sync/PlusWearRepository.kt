@@ -24,6 +24,9 @@ object PlusWearRepository {
         if (!PlusWear.isPlusPath(path)) {
             return false
         }
+        if (WatchUpdate.handle(context, path, data)) {
+            return true
+        }
         if (WatchPlayback.handleReply(path, data) || WatchDownloads.handleReply(context, path, data)) {
             return true
         }

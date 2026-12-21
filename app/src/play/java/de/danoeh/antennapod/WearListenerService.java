@@ -66,6 +66,9 @@ public class WearListenerService extends WearableListenerService {
         String path = event.getPath();
         String sourceNodeId = event.getSourceNodeId();
         Log.d(TAG, "Message received: " + path + " from " + sourceNodeId);
+        if (PlusWatchUpdate.handle(this, path, sourceNodeId, event.getData())) {
+            return;
+        }
         if (PlusWearWatch.handleData(this, path, sourceNodeId, event.getData())) {
             return;
         }
@@ -78,6 +81,9 @@ public class WearListenerService extends WearableListenerService {
 
     @Override
     public void onChannelOpened(ChannelClient.Channel channel) {
+        if (PlusWatchUpdate.onChannelOpened(this, channel)) {
+            return;
+        }
         PlusWearWatch.onChannelOpened(this, channel);
     }
 
