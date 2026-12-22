@@ -27,6 +27,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -70,6 +71,7 @@ object WatchUpdate {
     private const val PREFS = "plus_watch_update"
     private const val KEY_OFFER = "offer"
     private const val PROGRESS_STEP = 5
+    private const val TRANSFER_LIMIT_MILLIS = 10 * 60_000L
 
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lock = Mutex()
@@ -182,6 +184,10 @@ object WatchUpdate {
         } ?: return false
         val client = Wearable.getChannelClient(context)
         val channel = client.openChannel(node.id, PlusWear.WATCH_APP_CHANNEL).await()
+        val limit = scope.launch {
+            delay(TRANSFER_LIMIT_MILLIS)
+            client.close(channel)
+        }
         try {
             client.getInputStream(channel).await().use { input ->
                 FileOutputStream(part).use { out ->
@@ -206,6 +212,7 @@ object WatchUpdate {
                 }
             }
         } finally {
+            limit.cancel()
             client.close(channel)
         }
         val hash = digest.digest().joinToString("") { "%02x".format(it) }
