@@ -130,9 +130,19 @@ public final class PlusNow {
             onState(false, null, 0, 1);
             return;
         }
-        PlaybackController.bindToMedia3Service(context, controller ->
+        PlaybackController.bindToMedia3Service(context, controller -> {
+            if (isCurrent(controller, mediaId)) {
                 onState(isPlaying, String.valueOf(mediaId), controller.getCurrentPosition(),
-                        controller.getPlaybackParameters().speed));
+                        controller.getPlaybackParameters().speed);
+            } else if (!isPlaying) {
+                onState(false, null, 0, 1);
+            }
+        });
+    }
+
+    private static boolean isCurrent(MediaController controller, long mediaId) {
+        return controller.getCurrentMediaItem() != null
+                && String.valueOf(mediaId).equals(controller.getCurrentMediaItem().mediaId);
     }
 
     private static void onState(boolean isPlaying, @Nullable String mediaId, long positionMs, float speed) {
@@ -227,7 +237,12 @@ public final class PlusNow {
             if (Math.abs(target - positionMs) < 2000) {
                 return positionMs;
             }
-            HANDLER.post(() -> PlaybackController.bindToMedia3Service(context, c -> c.seekTo(target)));
+            long mediaId = item.getMedia().getId();
+            HANDLER.post(() -> PlaybackController.bindToMedia3Service(context, c -> {
+                if (isCurrent(c, mediaId)) {
+                    c.seekTo(target);
+                }
+            }));
             return target;
         } catch (Exception e) {
             Log.d(TAG, "No latest spot: " + e.getMessage());
