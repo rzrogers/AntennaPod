@@ -1,0 +1,3 @@
+- Update AntennaPod+ from inside the app: Settings, App update. It also asks when a new build is out.
+- Before each update the phone syncs and saves a backup on your server.
+- Importing an older database no longer overwrites newer progress on your server.

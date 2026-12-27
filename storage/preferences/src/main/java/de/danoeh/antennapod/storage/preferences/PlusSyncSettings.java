@@ -14,6 +14,7 @@ public final class PlusSyncSettings {
     private static final String LAST_SYNC = "last_sync";
     private static final String PLAYLIST_UUID_PREFIX = "playlist_uuid_";
     private static final String FETCH_VERSION = "fetch_version";
+    private static final String RESTORED = "restored";
 
     private PlusSyncSettings() {
     }
@@ -54,6 +55,7 @@ public final class PlusSyncSettings {
                 .putLong(CURSOR, -1)
                 .putLong(LAST_SYNC, 0)
                 .putInt(FETCH_VERSION, 1)
+                .remove(RESTORED)
                 .commit();
     }
 
@@ -71,6 +73,7 @@ public final class PlusSyncSettings {
                 .remove(DEVICE_ID)
                 .remove(CURSOR)
                 .remove(LAST_SYNC)
+                .remove(RESTORED)
                 .commit();
     }
 
@@ -86,6 +89,14 @@ public final class PlusSyncSettings {
 
     public static void setPlaylistUuid(Context context, long playlistId, String uuid) {
         prefs(context).edit().putString(PLAYLIST_UUID_PREFIX + playlistId, uuid).commit();
+    }
+
+    public static boolean isRestored(Context context) {
+        return prefs(context).getBoolean(RESTORED, false);
+    }
+
+    public static void setRestored(Context context, boolean restored) {
+        prefs(context).edit().putBoolean(RESTORED, restored).commit();
     }
 
     public static int getFetchVersion(Context context) {

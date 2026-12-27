@@ -51,10 +51,17 @@ jobs:
           WATCH_APK=$(ls app-wearos/build/outputs/apk/play/release/*.apk | head -n 1)
           WATCH_NAME="AntennaPod-plus-watch-build-${{ github.run_number }}.apk"
           cp "$WATCH_APK" "$WATCH_NAME"
+          NEWS=$(cat plus-whats-new.txt)
+          if gh api "repos/${{ github.repository }}/releases/latest" --jq .body | tr -d '\r' | grep -qF -- "$(echo "$NEWS" | head -n 1)"; then
+            NEWS="- Small fixes."
+          fi
           gh release create "build-${{ github.run_number }}" "$NAME" "$WATCH_NAME" \
             --target "${{ github.sha }}" \
             --title "AntennaPod+ build ${{ github.run_number }}" \
-            --notes "Built from commit ${{ github.sha }} on the playlists branch. Export your database in AntennaPod+ before installing. The phone file carries the watch app: update the watch from Settings, Watch app. The watch file is only needed to install it by hand."
+            --notes "What's new:
+          $NEWS
+
+          Built from commit ${{ github.sha }} on the playlists branch. Install it from AntennaPod+ itself: Settings, App update. If you install by hand, export your database first. The phone file carries the watch app: update the watch from Settings, Watch app. The watch file is only needed to install it by hand."
       - name: Remove signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/antennapod-plus.jks"

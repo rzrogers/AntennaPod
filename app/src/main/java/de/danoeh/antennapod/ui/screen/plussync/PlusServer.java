@@ -1,15 +1,23 @@
 package de.danoeh.antennapod.ui.screen.plussync;
 
+import androidx.annotation.NonNull;
+import androidx.core.util.Consumer;
+
+import java.io.File;
 import java.io.IOException;
 import java.util.concurrent.TimeUnit;
+import java.util.zip.GZIPOutputStream;
 
 import de.danoeh.antennapod.net.common.AntennapodHttpClient;
+import okhttp3.Call;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
+import okio.BufferedSink;
+import org.apache.commons.io.FileUtils;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -45,6 +53,27 @@ final class PlusServer {
         return execute(request, token);
     }
 
+    static JSONObject upload(String server, String token, String path, File file, Consumer<Call> onCall)
+            throws IOException, JSONException {
+        RequestBody body = new RequestBody() {
+            @Override
+            public MediaType contentType() {
+                return MediaType.parse("application/gzip");
+            }
+
+            @Override
+            public void writeTo(@NonNull BufferedSink sink) throws IOException {
+                GZIPOutputStream gzip = new GZIPOutputStream(sink.outputStream());
+                FileUtils.copyFile(file, gzip);
+                gzip.finish();
+            }
+        };
+        Call call = client().newCall(new Request.Builder().url(server + path).post(body)
+                .header("Authorization", "Bearer " + token).build());
+        onCall.accept(call);
+        return execute(call);
+    }
+
     static JSONObject get(String server, String token, String path, int timeoutSeconds)
             throws IOException, JSONException {
         Request.Builder request = new Request.Builder().url(server + path).get();
@@ -73,7 +102,11 @@ final class PlusServer {
         if (token != null) {
             request.header("Authorization", "Bearer " + token);
         }
-        try (Response response = client().newCall(request.build()).execute()) {
+        return execute(client().newCall(request.build()));
+    }
+
+    private static JSONObject execute(Call call) throws IOException, JSONException {
+        try (Response response = call.execute()) {
             ResponseBody responseBody = response.body();
             String text = responseBody != null ? responseBody.string() : "";
             JSONObject json;

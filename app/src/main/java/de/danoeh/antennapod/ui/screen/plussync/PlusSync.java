@@ -1,6 +1,7 @@
 package de.danoeh.antennapod.ui.screen.plussync;
 
 import android.content.Context;
+import android.net.Uri;
 import android.util.Log;
 
 import org.apache.commons.io.FileUtils;
@@ -34,6 +35,7 @@ import de.danoeh.antennapod.storage.database.DBWriter;
 import de.danoeh.antennapod.storage.database.FeedDatabaseWriter;
 import de.danoeh.antennapod.storage.database.PlaylistDB;
 import de.danoeh.antennapod.net.download.serviceinterface.FeedUpdateManager;
+import de.danoeh.antennapod.storage.importexport.DatabaseExporter;
 import de.danoeh.antennapod.storage.preferences.AdScans;
 import de.danoeh.antennapod.storage.preferences.AdSkipPreferences;
 import de.danoeh.antennapod.storage.preferences.PlusSyncSettings;
@@ -46,10 +48,22 @@ final class PlusSync {
     private static final long PENDING_MAX_AGE = 30L * 24 * 60 * 60 * 1000;
     private static final long LIST_WAIT = 24L * 60 * 60 * 1000;
 
+    private static boolean databaseReplaced = false;
+
     private PlusSync() {
     }
 
+    static synchronized void importDatabase(Context context, Uri uri) throws IOException {
+        boolean linked = PlusSyncSettings.isLinked(context) && PlusSyncSettings.getCursor(context) >= 0;
+        DatabaseExporter.importBackup(uri, context);
+        databaseReplaced = true;
+        PlusSyncSettings.setRestored(context, linked);
+    }
+
     static synchronized void firstSync(Context context) throws Exception {
+        if (databaseReplaced) {
+            throw new IOException("Restart the app first");
+        }
         Map<String, JSONObject> state = PlusSnapshot.state(context);
         JSONObject result = PlusServer.post(PlusSyncSettings.getServer(context),
                 PlusSyncSettings.getToken(context), "/api/sync/snapshot", PlusSnapshot.toSnapshot(state));
@@ -60,6 +74,13 @@ final class PlusSync {
 
     static synchronized void sync(Context context) throws Exception {
         if (!PlusSyncSettings.isLinked(context) || PlusSyncSettings.getCursor(context) < 0) {
+            return;
+        }
+        if (databaseReplaced) {
+            return;
+        }
+        if (PlusSyncSettings.isRestored(context)) {
+            syncAfterRestore(context);
             return;
         }
         long now = System.currentTimeMillis();
@@ -146,20 +167,7 @@ final class PlusSync {
         List<JSONObject> scans = new ArrayList<>();
         JSONArray incoming = result.optJSONArray("changes");
         for (int i = 0; incoming != null && i < incoming.length(); i++) {
-            JSONObject change = incoming.getJSONObject(i);
-            if ("settings".equals(change.optString("kind"))) {
-                applySetting(change);
-            } else if ("scan".equals(change.optString("kind"))) {
-                scans.add(change);
-            } else if ("summary".equals(change.optString("kind")) || "show".equals(change.optString("kind"))) {
-                PlusSummaries.store(context, change);
-            } else {
-                String key = keyOf(change);
-                if (key != null) {
-                    change.put("receivedAt", now);
-                    pending.put(key, change.toString());
-                }
-            }
+            receive(context, incoming.getJSONObject(i), now, pending, scans);
         }
         Set<String> touched = applyPending(context, pending, now);
         if (!scans.isEmpty()) {
@@ -188,6 +196,51 @@ final class PlusSync {
         PlusSyncSettings.setSynced(context, result.getLong("cursor"));
         if (fullFetch) {
             PlusSyncSettings.setFetchVersion(context, 1);
+        }
+    }
+
+    private static void syncAfterRestore(Context context) throws Exception {
+        long now = System.currentTimeMillis();
+        JSONObject body = new JSONObject();
+        body.put("since", 0);
+        body.put("changes", new JSONArray());
+        body.put("everything", true);
+        JSONObject result = PlusServer.post(PlusSyncSettings.getServer(context),
+                PlusSyncSettings.getToken(context), "/api/sync", body);
+        if (!result.optBoolean("everything")) {
+            throw new IOException("The server is too old to sync after a restore");
+        }
+        JSONArray incoming = result.getJSONArray("changes");
+        Map<String, String> pending = new HashMap<>();
+        List<JSONObject> scans = new ArrayList<>();
+        for (int i = 0; i < incoming.length(); i++) {
+            receive(context, incoming.getJSONObject(i), now, pending, scans);
+        }
+        applyPending(context, new HashMap<>(pending), now);
+        applyPending(context, pending, now);
+        if (!scans.isEmpty()) {
+            PlusScanSync.apply(context, new Lookup(context), scans);
+        }
+        writeMap(context, BASELINE_FILE, toStrings(PlusSnapshot.state(context)));
+        writeMap(context, PENDING_FILE, pending);
+        PlusSyncSettings.setSynced(context, result.getLong("cursor"));
+        PlusSyncSettings.setRestored(context, false);
+    }
+
+    private static void receive(Context context, JSONObject change, long now, Map<String, String> pending,
+                                List<JSONObject> scans) throws Exception {
+        if ("settings".equals(change.optString("kind"))) {
+            applySetting(change);
+        } else if ("scan".equals(change.optString("kind"))) {
+            scans.add(change);
+        } else if ("summary".equals(change.optString("kind")) || "show".equals(change.optString("kind"))) {
+            PlusSummaries.store(context, change);
+        } else {
+            String key = keyOf(change);
+            if (key != null) {
+                change.put("receivedAt", now);
+                pending.put(key, change.toString());
+            }
         }
     }
 

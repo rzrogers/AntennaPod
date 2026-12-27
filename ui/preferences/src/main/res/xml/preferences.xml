@@ -42,6 +42,11 @@
             android:icon="@drawable/ic_storage" />
 
     <Preference
+            android:key="prefPlusAppUpdate"
+            android:title="@string/plus_app_update_title"
+            android:icon="@drawable/ic_plus_app_update" />
+
+    <Preference
             android:key="prefPlusWatchApp"
             android:title="@string/plus_watch_app_title"
             android:summary="@string/plus_watch_app_summary"

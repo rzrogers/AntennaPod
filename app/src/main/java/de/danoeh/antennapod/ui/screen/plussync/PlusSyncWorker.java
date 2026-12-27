@@ -1,6 +1,7 @@
 package de.danoeh.antennapod.ui.screen.plussync;
 
 import android.content.Context;
+import android.net.Uri;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -18,6 +19,7 @@ import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 
+import java.io.IOException;
 import java.util.concurrent.TimeUnit;
 
 import de.danoeh.antennapod.event.AdSkipActionEvent;
@@ -44,6 +46,13 @@ public class PlusSyncWorker extends Worker {
         if (PlusSyncSettings.isLinked(appContext)) {
             enqueuePeriodic(appContext);
         }
+        if (PlusSyncSettings.isRestored(appContext)) {
+            syncSoon(appContext);
+        }
+    }
+
+    public static void importDatabase(Context context, Uri uri) throws IOException {
+        PlusSync.importDatabase(context.getApplicationContext(), uri);
     }
 
     private static Constraints constraints() {

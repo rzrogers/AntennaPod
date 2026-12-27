@@ -1212,6 +1212,38 @@
     <string name="plus_wear_update_allow" tools:ignore="UnusedResources">Allow updates</string>
     <string name="plus_wear_update_allow_text" tools:ignore="UnusedResources">Turn on Install unknown apps on the next screen, then come back.</string>
     <string name="plus_wear_update_open_settings" tools:ignore="UnusedResources">Open settings</string>
+    <string name="plus_app_update_title">App update</string>
+    <string name="plus_app_update_summary">You have build %1$d. Tap to check for a newer one.</string>
+    <string name="plus_app_update_summary_ready">Build %1$d is ready. You have build %2$d.</string>
+    <string name="plus_app_update_checking">Checking for a newer build…</string>
+    <string name="plus_app_update_check_failed">Couldn\'t check for a newer build. Check your internet connection and try again.</string>
+    <string name="plus_app_update_up_to_date">You have the newest build (%1$d). Checked just now.</string>
+    <string name="plus_app_update_offer_title">Update AntennaPod+?</string>
+    <string name="plus_app_update_offer">Build %1$d is ready (%2$s). You have build %3$d.</string>
+    <string name="plus_app_update_news">What\'s new</string>
+    <string name="plus_app_update_backup_first">Your phone syncs and backs up to your server first.</string>
+    <string name="plus_app_update_not_linked">This phone isn\'t linked to your server, so no backup can be saved first.</string>
+    <string name="plus_app_update_allow_title">Allow updates</string>
+    <string name="plus_app_update_allow">Android needs your OK once before AntennaPod+ can install its own updates. On the next screen, turn on \"Allow from this source\", then come back.</string>
+    <string name="plus_app_update_playing_title">Something is playing</string>
+    <string name="plus_app_update_playing">Updating closes AntennaPod+ for a few seconds. Your spot in the episode is saved.</string>
+    <string name="plus_app_update_pause_and_update">Pause and update</string>
+    <string name="plus_app_update_no_server_title">Can\'t reach your server</string>
+    <string name="plus_app_update_no_server">The backup couldn\'t be saved there, so nothing was updated. Try again later, or update without a new backup.</string>
+    <string name="plus_app_update_no_link_title">No backup</string>
+    <string name="plus_app_update_no_link">This phone isn\'t linked to your server, so no backup was saved. Link it in Settings, Synchronization, or export your database yourself before updating.</string>
+    <string name="plus_app_update_anyway">Update anyway</string>
+    <string name="plus_app_update_try_again">Try again</string>
+    <string name="plus_app_update_running_title">Updating AntennaPod+</string>
+    <string name="plus_app_update_step_backing_up">Syncing and backing up to your server…</string>
+    <string name="plus_app_update_step_backed_up">Synced and backed up to your server</string>
+    <string name="plus_app_update_step_download">Download build %1$d</string>
+    <string name="plus_app_update_step_downloading">Downloading build %1$d · %2$d%%</string>
+    <string name="plus_app_update_step_install">Install. AntennaPod+ closes for a few seconds.</string>
+    <string name="plus_app_update_confirm">Android asks once more. Tap Update there to finish.</string>
+    <string name="plus_app_update_failed">The update didn\'t work. Nothing changed, and you still have build %1$d.</string>
+    <string name="plus_app_update_done">AntennaPod+ updated to build %1$d</string>
+    <string name="plus_app_update_done_text">Tap to open it again.</string>
     <string name="plus_watch_app_title">Watch app</string>
     <string name="plus_watch_app_summary">Update the app on your watch from this phone</string>
     <string name="plus_watch_app_summary_ready">Update ready for your %1$s</string>
